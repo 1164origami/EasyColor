@@ -1,0 +1,9 @@
+*.dll
+*.zip
+*.nwd
+*.nwf
+*.nwc
+*.log
+bin/
+obj/
+.vs/
