@@ -11,19 +11,20 @@ internal class Paint {
     static readonly Guid Id = new Guid("aab9e9c9-c959-4567-99c0-e0361496da73");
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     readonly Document doc;
+    readonly bool english;
     readonly int index;
     readonly GroupItem parent;
     internal readonly Dictionary<ModelItem,string> Marks = new Dictionary<ModelItem,string>();
     readonly Dictionary<ModelItem,string> original = new Dictionary<ModelItem,string>();
-    static void Require(bool ok) {
-        if (!ok) throw new InvalidOperationException("着色选择集已被改动，操作已停止。请撤销对该组的手工编辑。");
+    void Require(bool ok) {
+        if (!ok) throw new InvalidOperationException(english?"Color sets were edited. Undo changes to the EasyColor folder first.":"着色选择集已被改动，操作已停止。请撤销对该组的手工编辑。");
     }
-    static IEnumerable<ModelItem> Items(SavedItem item) {
+    IEnumerable<ModelItem> Items(SavedItem item) {
         var s = item as SelectionSet;
         Require(s != null && s.HasExplicitModelItems);
         return s.ExplicitModelItems;
     }
-    static Color Parse(string key) {
+    Color Parse(string key) {
         var c = key.Split(',');
         Require(c.Length == 3);
         return new Color(double.Parse(c[0],Inv), double.Parse(c[1],Inv), double.Parse(c[2],Inv));
@@ -34,7 +35,8 @@ internal class Paint {
     static string Key(Color c) {
         return string.Join(",",new[]{c.R,c.G,c.B}.Select(v=>v.ToString("R",Inv)));
     }
-    internal Paint(Document document) {
+    internal Paint(Document document,bool english=false) {
+        this.english=english;
         doc = document;
         var folder=doc.SelectionSets.ResolveGuid(Id) as FolderItem;
         index=-1;
@@ -100,7 +102,7 @@ internal class Paint {
         foreach(var item in targets) {
             var geo=item.Geometry;
             if(item.Children.Any() && item.Descendants.Any(x=>x.HasGeometry && !targets.Contains(x)))
-                throw new InvalidOperationException("选中对象包含其他颜色的下级几何体，请选中整个父项一起操作。");
+                throw new InvalidOperationException(english?"Select the entire parent including its child geometry.":"选中对象包含其他颜色的下级几何体，请选中整个父项一起操作。");
             if(hex!=null) {
                 if(!Marks.ContainsKey(item) && !Same(geo.PermanentColor,geo.OriginalColor))
                     original[item]=Key(geo.PermanentColor);
@@ -115,7 +117,7 @@ internal class Paint {
         }
         var folder=Marks.Count==0 ? null : Build();
         var sets=doc.SelectionSets;
-        using(var t=doc.BeginTransaction(Prefix+(hex??"恢复原色"))) {
+        using(var t=doc.BeginTransaction(Prefix+(hex??(english?"Restore":"恢复原色")))) {
             if(hex!=null) doc.Models.OverridePermanentColor(targets,color);
             else {
                 doc.Models.ResetPermanentMaterials(targets);

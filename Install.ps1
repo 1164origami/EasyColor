@@ -26,7 +26,7 @@ $build=Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $build | Out-Null
 $tmp=Join-Path $build RobinColor.dll
 try {
-    & $compiler /nologo /target:library /optimize+ "/out:$tmp" "/reference:$api" "$PSScriptRoot\Paint.cs" "$PSScriptRoot\Panel.cs"
+    & $compiler /nologo /target:library /optimize+ "/out:$tmp" "/reference:$api" "$PSScriptRoot\Paint.cs" "$PSScriptRoot\Panel.cs" "$PSScriptRoot\Schemes.cs" "$PSScriptRoot\Dialogs.cs"
     if($LASTEXITCODE -ne 0){throw '此版本编译失败，未安装。'}
     try {
         [IO.Directory]::CreateDirectory($out) | Out-Null

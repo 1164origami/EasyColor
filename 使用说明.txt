@@ -1,10 +1,20 @@
-﻿EasyColor | Navisworks 快速着色插件
+﻿EasyColor v1.1.0 | Navisworks 快速着色插件
 作者 Robin
 
 打开“附加模块 / Add-Ins”中的“EasyColor”。面板可保持打开。
 在模型、选择树或查找结果中选中对象，点红、黄、绿、蓝或自定义 RGB。预设分别为 #FF0000、#FFFF00、#00FF00、#0000FF。默认操作后取消选中，避免选择高亮遮住颜色。取消勾选可连续给同一批对象试色。
 
-第二排左键复用颜色，悬停查看 RGB，右键固定在原位，再次右键取消固定。固定色左上角有三角标记。未固定的位置按最近使用顺序从左到右更新。四格全固定后仍可用 RGB 色盘着色，四格保持不变。红黄绿蓝预设不占用这 4 个位置。颜色和固定状态保存在当前 Windows 用户的 %LOCALAPPDATA%\RobinColor\recent.txt，跨模型、重启后均可用。
+第二排左键复用颜色，悬停查看 RGB，右键固定在原位，再次右键取消固定。固定色左上角有三角标记。未固定的位置按最近使用顺序从左到右更新。四格全固定后仍可用 RGB 色盘着色，四格保持不变。红黄绿蓝预设不占用这 4 个位置。
+
+配色方案与图例
+点击“默认方案 ▾”或当前方案名，选择“另存为新方案…”，输入名称后切换到副本。每个方案自动保存自己的最近色、固定状态和颜色名称。先复制再修改即可保留原方案。
+点击“命名”，给颜色填写名称，留空保存可恢复默认名称。点“图例”打开浮动窗口，显示当前模型内 EasyColor 各颜色组的名称、色号和几何体数量，可拖至模型旁截图。切换方案不会修改模型，图例按当前方案解释色号。
+点右上角 EN / 中文可切换面板语言，自定义名称不翻译。方案和语言保存在 %LOCALAPPDATA%\RobinColor\recent.xml，不随模型传递。首次升级读取 v1.0 的 recent.txt，原文件保留。
+
+English
+Close Navisworks, extract all files and run Install.cmd. Open Add-Ins → EasyColor and click EN. Right-click a recent color to pin it. Use Default ▾ to copy or switch schemes, Names to label colors and Legend to see geometry counts. Schemes are local to your Windows account.
+
+选择与恢复
 
 “本工具已着色的几何体”下拉框可选全部或某个色号。点“选中该组”可批量选中，点“恢复该组原色”处理下拉框指定的整个组。当前色组消失后会清空选择，需重新选择某个色号或“全部已着色”。只恢复局部时，在模型中选中对象后用上方“恢复所选原色”。
 选择集窗口中也有“EasyColor”文件夹。旧模型中的“Robin 着色”组在下一次着色或恢复时自动更新。按几何体统计，一条管线可能含多个几何体。重复改色只保留最新分组。与目标颜色相同且从未被工具改动的对象不加入组。请保留文件夹结构、名称和原色记录，避免手工增删或移动其中的集合。

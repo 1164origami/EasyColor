@@ -5,220 +5,266 @@ using System.Windows.Forms;
 using Autodesk.Navisworks.Api.Plugins;
 using App=Autodesk.Navisworks.Api.Application;
 
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
 [assembly: System.Reflection.AssemblyTitle("EasyColor")]
 [assembly: System.Reflection.AssemblyProduct("EasyColor")]
 [assembly: System.Reflection.AssemblyCompany("Robin")]
 [assembly: System.Reflection.AssemblyDescription("Navisworks 快速着色插件 · 作者 Robin")]
 
 namespace RobinColor {
-[Plugin("RobinColor","RBN1",DisplayName="EasyColor",ToolTip="快速着色、按颜色选中或恢复原色 · 作者 Robin")]
+[Plugin("RobinColor","RBN1",DisplayName="EasyColor",ToolTip="快速着色与恢复 / Color and restore · by Robin")]
 [AddInPlugin(AddInLocation.AddIn)]
 public class Entry:AddInPlugin {
     static Palette window;
     public override int Execute(params string[] args) {
-        if(window==null || window.IsDisposed) {
-            window=new Palette();
-            window.Show(App.Gui.MainWindow);
-        } else window.Activate();
+        try {
+            if(window==null || window.IsDisposed) {
+                window=new Palette();
+                window.Show(App.Gui.MainWindow);
+            } else window.Activate();
+        } catch(Exception e){MessageBox.Show(e.Message,"EasyColor");}
         return 0;
     }
 }
-internal class Palette:Form {
+internal partial class Palette:Form {
+    internal static readonly string[] Presets={"#FF0000","#FFFF00","#00FF00","#0000FF"};
+    readonly Button[] presets=new Button[4], recent=new Button[4];
     readonly ComboBox groups=new ComboBox();
     readonly Label status=new Label();
     readonly ColorDialog picker=new ColorDialog{FullOpen=true,AnyColor=true,Color=Color.Orange};
     readonly CheckBox clear=new CheckBox();
+    readonly ToolTip tips=new ToolTip();
+    readonly Button schemeButton,language;
+    readonly Schemes prefs;
+    readonly float scale;
     string[] keys=new string[0];
-    void TextAt(string text,int y) {
-        Controls.Add(new Label{Text=text,Left=16,Top=y,Width=304,Height=23,ForeColor=Color.FromArgb(46,63,82)});
+    Action translate=delegate{};
+    string T(string zh,string en){return prefs.English?en:zh;}
+    void Localize(Control c,string zh,string en) {
+        translate+=()=>c.Text=T(zh,en);
     }
-    Button Btn(string title,int x,int y,int width,Action action) {
-        var b=new Button{Text=title,Left=x,Top=y,Width=width,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White,Cursor=Cursors.Hand};
+    void TextAt(string zh,string en,int y) {
+        var label=new Label{Left=16,Top=y,Width=260,Height=22,ForeColor=Color.FromArgb(46,63,82)};
+        Controls.Add(label);
+        Localize(label,zh,en);
+    }
+    Button Btn(string zh,string en,int x,int y,int width,Action action,bool model=true) {
+        var b=new Button{Left=x,Top=y,Width=width,Height=35,FlatStyle=FlatStyle.Flat,BackColor=Color.White,
+            Cursor=Cursors.Hand,UseMnemonic=false,AutoEllipsis=true};
         b.FlatAppearance.BorderColor=Color.FromArgb(202,210,220);
-        b.Click+=delegate{Run(action);};
+        b.Click+=delegate{Run(action,model);};
         Controls.Add(b);
+        if(zh!=null) Localize(b,zh,en);
         return b;
     }
-    void Swatch(int i,string title,string hex,Color face) {
-        var b=Btn(title,16+78*i,41,70,()=>Apply(hex));
-        b.BackColor=face;
-        b.ForeColor=i==1?Color.Black:Color.White;
-        b.FlatAppearance.BorderSize=0;
+    string LabelFor(string hex) {
+        string label;
+        if(prefs.Labels.TryGetValue(hex,out label)) return label;
+        switch(hex) {
+            case "#FF0000":return T("红","Red");
+            case "#FFFF00":return T("黄","Yellow");
+            case "#00FF00":return T("绿","Green");
+            case "#0000FF":return T("蓝","Blue");
+            default:return hex.Substring(1);
+        }
     }
-    readonly Button[] recent=new Button[4];
-    readonly bool[] pinned=new bool[4];
-    readonly ToolTip tips=new ToolTip();
-    readonly string historyPath=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RobinColor","recent.txt");
-    string[] colors=new string[0];
-    static bool Custom(string hex) {
-        return hex!=null && hex!="#FF0000" && hex!="#FFFF00" && hex!="#00FF00" && hex!="#0000FF";
+    void SetSwatch(Button b,string hex,string hint) {
+        var c=ColorTranslator.FromHtml(hex);
+        b.Text=LabelFor(hex);
+        tips.SetToolTip(b,string.Format("{0}  ·  {1}  ·  RGB {2}, {3}, {4}{5}",b.Text,hex,c.R,c.G,c.B,hint));
     }
-    void ShowRecent() {
-        for(int i=0;i<recent.Length;i++) {
+    void ShowColors() {
+        schemeButton.Text=SchemeTitle+"  ▾";
+        tips.SetToolTip(schemeButton,T("配色方案","Color scheme")+" · "+SchemeTitle);
+        for(int i=0;i<4;i++) {
+            SetSwatch(presets[i],Presets[i],"");
             var b=recent[i];
-            b.Enabled=i<colors.Length;
-            if(!b.Enabled) continue;
-            var c=ColorTranslator.FromHtml(colors[i]);
-            b.BackColor=c;
-            b.ForeColor=(299*c.R+587*c.G+114*c.B)>135000?Color.Black:Color.White;
-            b.Text=colors[i].Substring(1);
-            tips.SetToolTip(b,string.Format("RGB  {0}, {1}, {2}    {3}  ·  {4}",c.R,c.G,c.B,colors[i],
-                pinned[i]?"已固定，右键取消固定":"右键固定"));
+            b.Enabled=i<prefs.Colors.Length;
+            if(!b.Enabled) {
+                b.BackColor=Color.White;b.Text="—";tips.SetToolTip(b,null);
+            } else {
+                var c=ColorTranslator.FromHtml(prefs.Colors[i]);
+                b.BackColor=c;
+                b.ForeColor=(299*c.R+587*c.G+114*c.B)>135000?Color.Black:Color.White;
+                SetSwatch(b,prefs.Colors[i],"\n"+(prefs.Pinned[i]?T("右键取消固定","Right-click to unpin"):T("右键固定","Right-click to pin")));
+            }
             b.Invalidate();
         }
     }
     void Remember(string hex) {
         picker.Color=ColorTranslator.FromHtml(hex);
-        int pos=Array.IndexOf(colors,hex);
-        if(pos>=0 && pinned[pos]) return;
-        var queue=new[]{hex}.Concat(colors.Where((c,i)=>!pinned[i])).Distinct().ToArray();
+        int pos=Array.IndexOf(prefs.Colors,hex);
+        if(pos>=0 && prefs.Pinned[pos]) return;
+        var queue=new[]{hex}.Concat(prefs.Colors.Where((c,i)=>!prefs.Pinned[i])).Distinct().ToArray();
         int next=0;
-        for(int i=0;i<recent.Length && next<queue.Length;i++) {
-            if(pinned[i]) continue;
-            if(i==colors.Length) Array.Resize(ref colors,i+1);
-            colors[i]=queue[next++];
+        for(int i=0;i<4 && next<queue.Length;i++) {
+            if(prefs.Pinned[i]) continue;
+            if(i==prefs.Colors.Length) Array.Resize(ref prefs.Colors,i+1);
+            prefs.Colors[i]=queue[next++];
         }
-        SaveRecent();
+        SaveSettings();
     }
-    void SaveRecent() {
-        ShowRecent();
-        try {
-            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(historyPath));
-            System.IO.File.WriteAllLines(historyPath,colors.Select((c,i)=>pinned[i]?"*"+c:c).ToArray());
-        } catch(Exception e) {
-            status.Text="颜色和固定状态未能保存到本机。"+e.Message;
-        }
+    void SaveSettings() {
+        ShowColors();
+        try {prefs.Save();}
+        catch(Exception e){status.Text=T("设置未保存。","Settings not saved. ")+e.Message;}
     }
-    internal Palette() {
-        Text="EasyColor  ·  by Robin";
+    internal Palette():this(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RobinColor","recent.txt")) {}
+    internal Palette(string historyPath) {
+        prefs=new Schemes(historyPath);
+        Text="EasyColor 1.1  ·  by Robin";
         Font=new Font("Microsoft YaHei UI",9F);
         BackColor=Color.FromArgb(245,247,250);
         FormBorderStyle=FormBorderStyle.FixedToolWindow;
         StartPosition=FormStartPosition.CenterParent;
-
         AutoScaleMode=AutoScaleMode.None;
-        ClientSize=new Size(336,454);
-        TextAt("当前选择",14);
-        Swatch(0,"红","#FF0000",Color.FromArgb(207,54,59));
-        Swatch(1,"黄","#FFFF00",Color.FromArgb(255,211,53));
-        Swatch(2,"绿","#00FF00",Color.FromArgb(20,137,83));
-        Swatch(3,"蓝","#0000FF",Color.FromArgb(37,99,208));
-        TextAt("自定义色  ·  右键固定或取消固定",84);
-        for(int i=0;i<recent.Length;i++) {
+        ClientSize=new Size(336,480);
+        TextAt("当前选择","Current selection",12);
+        language=Btn(null,null,270,6,50,ToggleLanguage,false);
+        language.Height=26;
+        var faces=new[]{Color.FromArgb(207,54,59),Color.FromArgb(255,211,53),Color.FromArgb(20,137,83),Color.FromArgb(37,99,208)};
+        TextAt("自定义色  ·  右键固定或取消固定","Custom colors · Right-click to pin/unpin",79);
+        for(int i=0;i<4;i++) {
             int slot=i;
-            recent[i]=Btn("—",16+78*i,109,70,()=>Apply(colors[slot]));
+            var main=presets[i]=Btn(null,null,16+78*i,36,70,()=>Apply(Presets[slot]));
+            main.BackColor=faces[i];main.ForeColor=i==1?Color.Black:Color.White;main.FlatAppearance.BorderSize=0;
+            recent[i]=Btn(null,null,16+78*i,103,70,()=>Apply(prefs.Colors[slot]));
             recent[i].MouseUp+=(sender,e)=>{
                 var b=recent[slot];
                 if(e.Button!=MouseButtons.Right || !b.Enabled || !b.ClientRectangle.Contains(e.Location)) return;
-                pinned[slot]=!pinned[slot];
-                status.Text=colors[slot]+(pinned[slot]?" 已固定在当前位置。":" 已取消固定。");
-                SaveRecent();
+                prefs.Pinned[slot]=!prefs.Pinned[slot];
+                status.Text=prefs.Colors[slot]+(prefs.Pinned[slot]?T(" 已固定。"," pinned."):T(" 已取消固定。"," unpinned."));
+                SaveSettings();
             };
             recent[i].Paint+=(sender,e)=>{
-                if(!pinned[slot]) return;
+                if(!prefs.Pinned[slot]) return;
                 var b=recent[slot];
                 int size=b.Height/3;
                 e.Graphics.FillPolygon(b.ForeColor==Color.Black?Brushes.Black:Brushes.White,
                     new[]{new Point(1,1),new Point(size,1),new Point(1,size)});
             };
         }
-        try {
-            if(System.IO.File.Exists(historyPath)) {
-                foreach(var line in System.IO.File.ReadAllLines(historyPath)) {
-                    bool fixedColor=line.StartsWith("*");
-                    string hex=fixedColor?line.Substring(1):line;
-                    if(!System.Text.RegularExpressions.Regex.IsMatch(hex,"^#[0-9A-F]{6}$") ||
-                       !Custom(hex) || colors.Contains(hex)) continue;
-                    pinned[colors.Length]=fixedColor;
-                    colors=colors.Concat(new[]{hex}).ToArray();
-                    if(colors.Length==recent.Length) break;
-                }
-            }
-        } catch(System.IO.IOException) {}
-          catch(UnauthorizedAccessException) {}
-        ShowRecent();
-        if(colors.Length>0) picker.Color=recent[0].BackColor;
-        Btn("自定义 RGB…",16,152,148,()=>{
+        if(prefs.Colors.Length>0) picker.Color=ColorTranslator.FromHtml(prefs.Colors[0]);
+        Btn("自定义 RGB…","Custom RGB…",16,146,148,()=>{
             if(picker.ShowDialog(this)==DialogResult.OK)
                 Apply("#"+(picker.Color.ToArgb()&0xffffff).ToString("X6"));
         });
-        Btn("恢复所选原色",172,152,148,()=>Apply(null));
-        clear.SetBounds(16,193,304,25);
-        clear.Text="操作后取消选中，显示实际颜色";
+        Btn("恢复所选原色","Restore selected",172,146,148,()=>Apply(null));
+        schemeButton=Btn(null,null,16,189,148,SchemeMenu,false);
+        Btn("命名","Names",172,189,70,EditNames,false);
+        Btn("图例","Legend",250,189,70,OpenLegend);
+        clear.SetBounds(16,229,304,25);
+        Localize(clear,"操作后取消选中，显示实际颜色","Clear selection to show actual colors");
         clear.Checked=true;
         Controls.Add(clear);
-        TextAt("本工具已着色的几何体",232);
+        TextAt("本工具已着色的几何体","Geometry colored by EasyColor",266);
         groups.DropDownStyle=ComboBoxStyle.DropDownList;
-        groups.SetBounds(16,258,304,28);
+        groups.SetBounds(16,290,304,28);
         Controls.Add(groups);
         groups.DropDown+=delegate{Run(RefreshGroups);};
-        Btn("选中该组",16,293,148,()=>Group(false));
-        Btn("恢复该组原色",172,293,148,()=>Group(true));
-        Btn("撤销上一步",16,346,148,()=>History(false));
-        Btn("重做",172,346,148,()=>History(true));
-        status.SetBounds(16,393,304,55);
+        Btn("选中该组","Select group",16,325,148,()=>Group(false));
+        Btn("恢复该组原色","Restore group",172,325,148,()=>Group(true));
+        Btn("撤销上一步","Undo",16,372,148,()=>History(false));
+        Btn("重做","Redo",172,372,148,()=>History(true));
+        status.SetBounds(16,418,304,55);
         status.ForeColor=Color.FromArgb(65,85,112);
-        status.Text="先在模型或选择树中选中管线、阀门等对象。";
+        status.UseMnemonic=false;
         Controls.Add(status);
-        using(var screen=CreateGraphics()) {
-            float scale=screen.DpiX/96f;
-            if(scale!=1f) Scale(new SizeF(scale,scale));
-        }
-        Activated+=delegate{Run(RefreshGroups);};
+        UpdateLanguage();
+        using(var screen=CreateGraphics()) scale=screen.DpiX/96f;
+        if(scale!=1f) Scale(new SizeF(scale,scale));
+        Shown+=WatchDocument;
+        Activated+=delegate{Run(RefreshGroups,false);};
+        App.ActiveDocumentChanged+=WatchDocument;
+    }
+    Autodesk.Navisworks.Api.DocumentParts.DocumentSelectionSets watched;
+    bool pending;
+    void WatchDocument(object sender,EventArgs args) {
+        if(watched!=null) watched.Changed-=SetsChanged;
+        watched=App.ActiveDocument==null?null:App.ActiveDocument.SelectionSets;
+        if(watched!=null) watched.Changed+=SetsChanged;
+        SetsChanged(sender,args);
+    }
+    void SetsChanged(object sender,EventArgs args) {
+        if(pending || !IsHandleCreated || IsDisposed) return;
+        pending=true;
+        BeginInvoke(new Action(()=>{
+            if(pending && !IsDisposed) Run(RefreshGroups,false);
+        }));
+    }
+    void UpdateLanguage() {
+        translate();
+        language.Text=T("EN","中文");
+        status.Text=T("先在模型或选择树中选中管线、阀门等对象。","Select items in the model or Selection Tree.");
+        ShowColors();
+    }
+    void ToggleLanguage() {
+        prefs.English=!prefs.English;
+        UpdateLanguage();
+        SaveSettings();
+        RefreshGroups();
     }
     protected override void Dispose(bool disposing) {
-        if(disposing) {picker.Dispose();tips.Dispose();}
+        if(disposing && !IsDisposed) {
+            App.ActiveDocumentChanged-=WatchDocument;
+            if(watched!=null) watched.Changed-=SetsChanged;
+            picker.Dispose();tips.Dispose();menu.Dispose();
+        }
         base.Dispose(disposing);
     }
-    void Run(Action action) {
+    void Run(Action action,bool model=true) {
         try {
-            if(App.ActiveDocument==null || App.ActiveDocument.Models.Count==0) {
-                status.Text="请先打开模型。";return;
+            if(model && (App.ActiveDocument==null || App.ActiveDocument.Models.Count==0)) {
+                status.Text=T("请先打开模型。","Open a model first.");return;
             }
             action();
         } catch(Exception ex){MessageBox.Show(this,ex.Message,Text);}
     }
     string Filter { get { return groups.SelectedIndex>0 ? keys[groups.SelectedIndex-1] : null; } }
     void RefreshGroups() {
+        pending=false;
         var keep=Filter;
         bool waiting=groups.Items.Count>0 && groups.SelectedIndex<0;
-        var p=new Paint(App.ActiveDocument);
-        var rows=p.Marks.Values.GroupBy(k=>k).OrderBy(g=>g.Key).ToArray();
+        var doc=App.ActiveDocument;
+        var marks=doc==null?new string[0]:new Paint(doc,prefs.English).Marks.Values.ToArray();
+        var rows=marks.GroupBy(k=>k).OrderBy(g=>g.Key).ToArray();
         groups.Items.Clear();
         keys=rows.Select(g=>g.Key).ToArray();
-        groups.Items.Add("全部已着色  ·  "+p.Marks.Count);
+        groups.Items.Add(T("全部已着色","All colored")+"  ·  "+marks.Length);
         foreach(var g in rows) {
-            string name=g.Key=="#FF0000"?"红":g.Key=="#FFFF00"?"黄":g.Key=="#00FF00"?"绿":g.Key=="#0000FF"?"蓝":"自定义";
-            groups.Items.Add(name+"   "+g.Key+"  ·  "+g.Count());
+            string name=LabelFor(g.Key);
+            groups.Items.Add((name==g.Key.Substring(1)?"":name+"   ")+g.Key+"  ·  "+g.Count());
         }
         int match=Array.IndexOf(keys,keep);
         groups.SelectedIndex=waiting || (keep!=null && match<0) ? -1 : match+1;
         groups.Enabled=rows.Length>0;
-        if(keep!=null && match<0 && groups.Enabled) status.Text+="  请重新选择颜色组。";
+        if(keep!=null && match<0 && groups.Enabled) status.Text+=T("  请重新选择颜色组。"," Choose a group.");
+        if(legend!=null && !legend.IsDisposed) DrawLegend(rows.Select(g=>g.Count()).ToArray());
     }
     void Finish(int count,string hex) {
-
-        status.Text=count==0?"没有需要修改的几何体。":(hex??"已恢复原色")+"  ·  "+count+" 个几何体";
+        status.Text=count==0?T("没有需要修改的几何体。","No changes needed."):(hex??T("已恢复原色","Restored"))+"  ·  "+count+T(" 个几何体"," geometry items");
         RefreshGroups();
     }
     void Apply(string hex) {
         var d=App.ActiveDocument;
         var items=RobinColor.Paint.Selected(d);
-        if(items.Count==0){status.Text="请先选择含几何体的对象。";return;}
-        int count=new Paint(d).Change(items,hex,clear.Checked);
+        if(items.Count==0){status.Text=T("请先选择含几何体的对象。","Select items with geometry first.");return;}
+        int count=new Paint(d,prefs.English).Change(items,hex,clear.Checked);
         Finish(count,hex);
-        if(count>0 && Custom(hex)) Remember(hex);
+        if(count>0 && hex!=null && !Presets.Contains(hex)) Remember(hex);
     }
     void Group(bool restore) {
         var d=App.ActiveDocument;
-        if(groups.SelectedIndex<0) {status.Text="请先选择颜色组或全部已着色。";return;}
-        var p=new Paint(d);
+        if(groups.SelectedIndex<0) {status.Text=T("请先选择颜色组或全部已着色。","Choose a color group or All colored.");return;}
+        var p=new Paint(d,prefs.English);
         string key=Filter;
         var list=p.Marks.Where(k=>key==null||k.Value==key).Select(k=>k.Key).ToList();
-        if(list.Count==0){status.Text="该组没有已着色的几何体。";RefreshGroups();return;}
+        if(list.Count==0){status.Text=T("该组没有已着色的几何体。","No colored items in this group.");RefreshGroups();return;}
         if(restore) Finish(p.Change(list,null,clear.Checked),null);
-        else {using(var t=d.BeginTransaction("EasyColor 选中颜色组")){d.CurrentSelection.CopyFrom(list);t.Commit();}status.Text="已选中 "+list.Count+" 个几何体。";}
+        else {
+            using(var t=d.BeginTransaction(T("EasyColor 选中颜色组","EasyColor Select group"))){d.CurrentSelection.CopyFrom(list);t.Commit();}
+            status.Text=T("已选中 ","Selected ")+list.Count+T(" 个几何体。"," geometry items.");
+        }
     }
     void History(bool redo) {
         var d=App.ActiveDocument;
@@ -226,16 +272,16 @@ internal class Palette:Form {
         string name;
         while(true) {
             name=redo?d.NextRedo:d.NextUndo;
-            if(name!="选择" && name!="選取" && name!="选择项" && name!="Select" && name!="Selection" && name!="EasyColor 选中颜色组") break;
+            if(name!="选择" && name!="選取" && name!="选择项" && name!="Select" && name!="Selection" && name!="EasyColor 选中颜色组" && name!="EasyColor Select group") break;
             if(redo)d.Redo();else d.Undo();
             skipped++;
         }
         if(name==null || !name.StartsWith(RobinColor.Paint.Prefix,StringComparison.Ordinal)) {
             while(skipped-->0) {if(redo)d.Undo();else d.Redo();}
-            status.Text="没有可连续操作的着色记录。其他编辑请使用 Navisworks 的撤销或重做。";return;
+            status.Text=T("没有可连续操作的着色记录。其他编辑请使用 Navisworks 的撤销或重做。","No adjacent color edit. Use Navisworks for other edits.");return;
         }
         if(redo)d.Redo();else d.Undo();
-        status.Text=(redo?"已重做  ":"已撤销  ")+name;
+        status.Text=(redo?T("已重做  ","Redone  "):T("已撤销  ","Undone  "))+name;
         RefreshGroups();
     }
 }

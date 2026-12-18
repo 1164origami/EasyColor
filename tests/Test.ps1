@@ -14,7 +14,7 @@ try {
     [IO.File]::WriteAllText("$work\Panel.cs",$panel,[Text.Encoding]::UTF8)
     & $cc /nologo /r:Autodesk.Navisworks.Automation.dll "$PSScriptRoot\Run.cs"
     if($LASTEXITCODE){throw "Runner build failed"}
-    & $cc /nologo /t:library /out:Check.dll "/r:$NavisPath\Autodesk.Navisworks.Api.dll" "$PSScriptRoot\Check.cs" "$PSScriptRoot\..\Paint.cs" Panel.cs
+    & $cc /nologo /t:library /out:Check.dll "/r:$NavisPath\Autodesk.Navisworks.Api.dll" "$PSScriptRoot\Check.cs" "$PSScriptRoot\Features.cs" "$PSScriptRoot\..\Paint.cs" "$PSScriptRoot\..\Dialogs.cs" "$PSScriptRoot\..\Schemes.cs" Panel.cs
     if($LASTEXITCODE){throw "Test build failed"}
     .\Run.exe $sample
     Get-Content log.txt -Encoding UTF8

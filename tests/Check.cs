@@ -80,6 +80,8 @@ public class Check:AddInPlugin{
  }
  d.CurrentSelection.CopyFrom(d.Models.RootItems);
  test(Paint.Selected(d).Count==g.Count,"parent selection "+g.Count);
+ Features.Run(d,a[0],test);
+ d.CurrentSelection.CopyFrom(d.Models.RootItems);
  var sets=d.SelectionSets;
  int root=sets.Value.Count;
  new Paint(d).Change(first,"#123456");
