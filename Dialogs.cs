@@ -100,7 +100,7 @@ internal partial class Palette {
         var area=Screen.FromControl(this).WorkingArea;
         int x=Right+legend.Width+8<=area.Right?Right+8:Left-legend.Width-8;
         legend.Location=new Point(Math.Max(area.Left,x),Math.Max(area.Top,Math.Min(Top,area.Bottom-legend.Height)));
-        legend.Activated+=delegate{Run(RefreshGroups,false);};
+        legend.Activated+=delegate{Run(EnsureGroups,false);};
         legend.Show(this);
     }
     void DrawLegend(int[] counts) {

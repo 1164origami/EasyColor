@@ -65,6 +65,19 @@ internal class Paint {
             Require(total!=null && total.SetEquals(Marks.Keys) && original.Keys.All(Marks.ContainsKey));
         }
     }
+    // Read only counts for the palette; full membership and original-color validation
+    // remain mandatory before changing the model. Never rebuild a geometry index on focus.
+    internal static SortedDictionary<string,int> GroupCounts(Document d) {
+        var result=new SortedDictionary<string,int>(StringComparer.Ordinal);
+        var f=d==null?null:d.SelectionSets.ResolveGuid(Id) as FolderItem;
+        if(f!=null) foreach(var child in f.Children) {
+            var set=child as SelectionSet;
+            var k=child.DisplayName;
+            if(set!=null && k!=null && k.Length==7 && k[0]=='#' && set.HasExplicitModelItems)
+                result.Add(k,set.ExplicitModelItems.Count);
+        }
+        return result;
+    }
     static SelectionSet Set(string label,IEnumerable<ModelItem> items) {
         var m=new ModelItemCollection();
         m.AddRange(items);

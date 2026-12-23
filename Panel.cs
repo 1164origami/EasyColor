@@ -5,7 +5,7 @@ using System.Windows.Forms;
 using Autodesk.Navisworks.Api.Plugins;
 using App=Autodesk.Navisworks.Api.Application;
 
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
 [assembly: System.Reflection.AssemblyTitle("EasyColor")]
 [assembly: System.Reflection.AssemblyProduct("EasyColor")]
 [assembly: System.Reflection.AssemblyCompany("Robin")]
@@ -112,7 +112,7 @@ internal partial class Palette:Form {
     internal Palette():this(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RobinColor","recent.txt")) {}
     internal Palette(string historyPath) {
         prefs=new Schemes(historyPath);
-        Text="EasyColor 1.1  ·  by Robin";
+        Text="EasyColor 1.2  ·  by Robin";
         Font=new Font("Microsoft YaHei UI",9F);
         BackColor=Color.FromArgb(245,247,250);
         FormBorderStyle=FormBorderStyle.FixedToolWindow;
@@ -161,7 +161,7 @@ internal partial class Palette:Form {
         groups.DropDownStyle=ComboBoxStyle.DropDownList;
         groups.SetBounds(16,290,304,28);
         Controls.Add(groups);
-        groups.DropDown+=delegate{Run(RefreshGroups);};
+        groups.DropDown+=delegate{Run(EnsureGroups);};
         Btn("选中该组","Select group",16,325,148,()=>Group(false));
         Btn("恢复该组原色","Restore group",172,325,148,()=>Group(true));
         Btn("撤销上一步","Undo",16,372,148,()=>History(false));
@@ -174,11 +174,15 @@ internal partial class Palette:Form {
         using(var screen=CreateGraphics()) scale=screen.DpiX/96f;
         if(scale!=1f) Scale(new SizeF(scale,scale));
         Shown+=WatchDocument;
-        Activated+=delegate{Run(RefreshGroups,false);};
+        Activated+=delegate{Run(EnsureGroups,false);};
         App.ActiveDocumentChanged+=WatchDocument;
     }
     Autodesk.Navisworks.Api.DocumentParts.DocumentSelectionSets watched;
-    bool pending;
+    bool pending, countsDirty=true;
+    System.Collections.Generic.SortedDictionary<string,int> counts;
+    void EnsureGroups() {
+        if(countsDirty) RefreshGroups();
+    }
     void WatchDocument(object sender,EventArgs args) {
         if(watched!=null) watched.Changed-=SetsChanged;
         watched=App.ActiveDocument==null?null:App.ActiveDocument.SelectionSets;
@@ -186,10 +190,12 @@ internal partial class Palette:Form {
         SetsChanged(sender,args);
     }
     void SetsChanged(object sender,EventArgs args) {
+        countsDirty=true;
         if(pending || !IsHandleCreated || IsDisposed) return;
         pending=true;
         BeginInvoke(new Action(()=>{
-            if(pending && !IsDisposed) Run(RefreshGroups,false);
+            pending=false;
+            if(!IsDisposed) Run(EnsureGroups,false);
         }));
     }
     void UpdateLanguage() {
@@ -222,28 +228,27 @@ internal partial class Palette:Form {
     }
     string Filter { get { return groups.SelectedIndex>0 ? keys[groups.SelectedIndex-1] : null; } }
     void RefreshGroups() {
-        pending=false;
         var keep=Filter;
         bool waiting=groups.Items.Count>0 && groups.SelectedIndex<0;
         var doc=App.ActiveDocument;
-        var marks=doc==null?new string[0]:new Paint(doc,prefs.English).Marks.Values.ToArray();
-        var rows=marks.GroupBy(k=>k).OrderBy(g=>g.Key).ToArray();
+        if(countsDirty || counts==null) {counts=RobinColor.Paint.GroupCounts(doc);countsDirty=false;}
+        var rows=counts.ToArray();
         groups.Items.Clear();
         keys=rows.Select(g=>g.Key).ToArray();
-        groups.Items.Add(T("全部已着色","All colored")+"  ·  "+marks.Length);
+        groups.Items.Add(T("全部已着色","All colored")+"  ·  "+rows.Sum(g=>g.Value));
         foreach(var g in rows) {
             string name=LabelFor(g.Key);
-            groups.Items.Add((name==g.Key.Substring(1)?"":name+"   ")+g.Key+"  ·  "+g.Count());
+            groups.Items.Add((name==g.Key.Substring(1)?"":name+"   ")+g.Key+"  ·  "+g.Value);
         }
         int match=Array.IndexOf(keys,keep);
         groups.SelectedIndex=waiting || (keep!=null && match<0) ? -1 : match+1;
         groups.Enabled=rows.Length>0;
         if(keep!=null && match<0 && groups.Enabled) status.Text+=T("  请重新选择颜色组。"," Choose a group.");
-        if(legend!=null && !legend.IsDisposed) DrawLegend(rows.Select(g=>g.Count()).ToArray());
+        if(legend!=null && !legend.IsDisposed) DrawLegend(rows.Select(g=>g.Value).ToArray());
     }
     void Finish(int count,string hex) {
         status.Text=count==0?T("没有需要修改的几何体。","No changes needed."):(hex??T("已恢复原色","Restored"))+"  ·  "+count+T(" 个几何体"," geometry items");
-        RefreshGroups();
+        countsDirty=true; RefreshGroups();
     }
     void Apply(string hex) {
         var d=App.ActiveDocument;
@@ -282,7 +287,7 @@ internal partial class Palette:Form {
         }
         if(redo)d.Redo();else d.Undo();
         status.Text=(redo?T("已重做  ","Redone  "):T("已撤销  ","Undone  "))+name;
-        RefreshGroups();
+        countsDirty=true; RefreshGroups();
     }
 }
 }
