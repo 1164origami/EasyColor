@@ -22,7 +22,7 @@ try{
         if(($LASTEXITCODE -eq 0) -ne $Success){throw "Unexpected exit $LASTEXITCODE : $cmd $PathArg"}
     }
     Invoke-Package 'Install.cmd'
-    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '1.2.0.0'){throw 'DLL version mismatch'}
+    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '1.3.0.0'){throw 'DLL version mismatch'}
     Invoke-Package 'Install.cmd'
     $keep=Join-Path $dir 'Plugins\RobinColor\unrelated.txt'
     [IO.File]::WriteAllText($keep,'keep')

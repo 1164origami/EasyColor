@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $files=@('Install.cmd','Uninstall.cmd','Install.ps1','Uninstall.ps1','InstallSupport.ps1',
-    'Paint.cs','Panel.cs','Schemes.cs','Dialogs.cs','使用说明.txt','README.md','panel.png','legend.png','english.png')
+    'LICENSE','Paint.cs','Panel.cs','Schemes.cs','Dialogs.cs','使用说明.txt','README.md','panel.png','legend.png','english.png')
 $out=Join-Path $PSScriptRoot 'dist'
 [IO.Directory]::CreateDirectory($out) | Out-Null
 $target=Join-Path $out 'EasyColor.zip'

@@ -31,6 +31,16 @@ public class Check:AddInPlugin{
  test(combo.Items.Count==3,"groups");
  combo.SelectedIndex=1;click("选中该组");
  test(d.CurrentSelection.SelectedItems.Count==1,"select blue");
+ click("隐藏该组");
+ test(g[0].IsHidden && g.Skip(1).All(m=>!m.IsHidden) && d.CurrentSelection.SelectedItems.Count==0,"hide selected group only");
+ click("撤销上一步");test(!g[0].IsHidden,"undo hide");
+ click("重做");test(g[0].IsHidden,"redo hide");
+ click("显示该组");test(!g[0].IsHidden && Paint.GroupCounts(d)["#0000FF"]==1,"show keeps group");
+ combo.SelectedIndex=2;click("隐藏该组");
+ combo.SelectedIndex=1;click("显示该组");
+ test(g.Skip(1).All(m=>m.IsHidden),"show leaves other group hidden");
+ combo.SelectedIndex=0;click("显示该组");test(g.All(m=>!m.IsHidden),"show all colored");
+ combo.SelectedIndex=1;
  click("恢复该组原色");
  test(new Paint(d).Marks.Count==g.Count-1,"restore blue");
  test(combo.SelectedIndex==-1,"removed group cleared");
@@ -96,6 +106,15 @@ public class Check:AddInPlugin{
  sets.RemoveAt(root);
  d.Models.OverridePermanentColor(first,pre);
  d.Models.OverridePermanentTransparency(first,0.45);
+ var scan=new Paint(d);
+ var missing=scan.FindMissing("#0F4DB3",n=>true);
+ test(missing.Count==1 && missing[0].Equals(g[0]),"scan missing RGB");
+ scan.Include(missing,"#0F4DB3",null);
+ test(new Paint(d).FindMissing("#0F4DB3",n=>true).Count==0 && g[0].Geometry.PermanentColor.ToString()==pre.ToString(),"include once without repaint");
+ d.Undo();test(new Paint(d).Marks.Count==0,"undo include");
+ test(new Paint(d).Change(first,"#0F4DB3")==1 && Paint.GroupCounts(d)["#0F4DB3"]==1,"register same permanent RGB");
+ new Paint(d).Change(first,null);
+ test(g[0].Geometry.PermanentColor.ToString()==pre.ToString(),"same RGB backup intact");
  new Paint(d).Change(Paint.Selected(d),"#FF0000");
  test(new Paint(d).Marks.Count==g.Count,"all red");
  new Paint(d).Change(first,"#0044FF");
@@ -107,10 +126,11 @@ public class Check:AddInPlugin{
  test(p.Marks.Count==g.Count,"redo");
  p.Change(p.Marks.Where(x=>x.Value=="#FF0000").Select(x=>x.Key),null);
  test(new Paint(d).Marks.Count==1 && g.Skip(1).All(x=>x.Geometry.PermanentColor.Equals(x.Geometry.OriginalColor)),"group restore");
+ Paint.Rename(d,new System.Collections.Generic.Dictionary<string,string>{{"#0044FF","已完成"}});
  d.SaveFile(System.IO.Path.ChangeExtension(a[0],"nwd"));
  }else{
  var p=new Paint(d);
- test(p.Marks.Count==1,"reopen");
+ test(p.Marks.Count==1 && Paint.GroupCounts(d)["#0044FF"]==1 && ((GroupItem)d.SelectionSets.Value[0]).Children[1].DisplayName=="已完成 · #0044FF","reopen named set");
  p.Change(p.Marks.Keys,null);
 
  test(new Paint(d).Marks.Count==0 && g[0].Geometry.PermanentColor.ToString()==pre.ToString() && Math.Abs(g[0].Geometry.PermanentTransparency-0.45)<0.001,"restore preexisting color and transparency");

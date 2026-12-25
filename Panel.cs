@@ -5,7 +5,7 @@ using System.Windows.Forms;
 using Autodesk.Navisworks.Api.Plugins;
 using App=Autodesk.Navisworks.Api.Application;
 
-[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
 [assembly: System.Reflection.AssemblyTitle("EasyColor")]
 [assembly: System.Reflection.AssemblyProduct("EasyColor")]
 [assembly: System.Reflection.AssemblyCompany("Robin")]
@@ -112,13 +112,13 @@ internal partial class Palette:Form {
     internal Palette():this(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RobinColor","recent.txt")) {}
     internal Palette(string historyPath) {
         prefs=new Schemes(historyPath);
-        Text="EasyColor 1.2  ·  by Robin";
+        Text="EasyColor 1.3  ·  by Robin";
         Font=new Font("Microsoft YaHei UI",9F);
         BackColor=Color.FromArgb(245,247,250);
         FormBorderStyle=FormBorderStyle.FixedToolWindow;
         StartPosition=FormStartPosition.CenterParent;
         AutoScaleMode=AutoScaleMode.None;
-        ClientSize=new Size(336,480);
+        ClientSize=new Size(336,523);
         TextAt("当前选择","Current selection",12);
         language=Btn(null,null,270,6,50,ToggleLanguage,false);
         language.Height=26;
@@ -157,16 +157,19 @@ internal partial class Palette:Form {
         Localize(clear,"操作后取消选中，显示实际颜色","Clear selection to show actual colors");
         clear.Checked=true;
         Controls.Add(clear);
-        TextAt("本工具已着色的几何体","Geometry colored by EasyColor",266);
+        TextAt("本工具已着色的几何体","EasyColor geometry",266);
+        Btn("补齐集合…","Find missing…",202,257,118,Recover).Height=29;
         groups.DropDownStyle=ComboBoxStyle.DropDownList;
         groups.SetBounds(16,290,304,28);
         Controls.Add(groups);
         groups.DropDown+=delegate{Run(EnsureGroups);};
-        Btn("选中该组","Select group",16,325,148,()=>Group(false));
-        Btn("恢复该组原色","Restore group",172,325,148,()=>Group(true));
-        Btn("撤销上一步","Undo",16,372,148,()=>History(false));
-        Btn("重做","Redo",172,372,148,()=>History(true));
-        status.SetBounds(16,418,304,55);
+        Btn("选中该组","Select group",16,325,148,()=>Group(GroupAction.Select));
+        Btn("恢复该组原色","Restore group",172,325,148,()=>Group(GroupAction.Restore));
+        Btn("隐藏该组","Hide group",16,368,148,()=>Group(GroupAction.Hide));
+        Btn("显示该组","Show group",172,368,148,()=>Group(GroupAction.Show));
+        Btn("撤销上一步","Undo",16,415,148,()=>History(false));
+        Btn("重做","Redo",172,415,148,()=>History(true));
+        status.SetBounds(16,461,304,55);
         status.ForeColor=Color.FromArgb(65,85,112);
         status.UseMnemonic=false;
         Controls.Add(status);
@@ -254,18 +257,61 @@ internal partial class Palette:Form {
         var d=App.ActiveDocument;
         var items=RobinColor.Paint.Selected(d);
         if(items.Count==0){status.Text=T("请先选择含几何体的对象。","Select items with geometry first.");return;}
-        int count=new Paint(d,prefs.English).Change(items,hex,clear.Checked);
+        int count=new Paint(d,prefs.English).Change(items,hex,clear.Checked,prefs.Labels);
         Finish(count,hex);
         if(count>0 && hex!=null && !Presets.Contains(hex)) Remember(hex);
     }
-    void Group(bool restore) {
+    void Recover() {
+        EnsureGroups();
+        var d=App.ActiveDocument;
+        string hex=Filter;
+        if(hex==null) {
+            using(var choose=new ColorDialog{FullOpen=true,Color=Color.Lime}) {
+                if(choose.ShowDialog(this)!=DialogResult.OK) return;
+                hex="#"+(choose.Color.ToArgb()&0xffffff).ToString("X6");
+            }
+        }
+        if(MessageBox.Show(this,T("扫描全模型的永久色，包括原生同色和隐藏对象。大模型可能需要几分钟。继续？",
+            "Scan permanent colors, including native and hidden matches? Large models may take minutes."),
+            hex,MessageBoxButtons.OKCancel)!=DialogResult.OK) return;
+        var p=new Paint(d,prefs.English);
+        System.Collections.Generic.List<Autodesk.Navisworks.Api.ModelItem> found;
+        var progress=App.BeginProgress(T("查找未入组的几何体 ","Finding ungrouped geometry ")+hex);
+        try {
+            found=p.FindMissing(hex,n=>{
+                status.Text=T("已检查节点 ","Nodes checked ")+n;
+                status.Refresh();
+                return progress.Update(0);
+            });
+        } finally {App.EndProgress();}
+        if(found==null) {status.Text=T("已取消，集合未改动。","Cancelled. Sets unchanged.");return;}
+        if(found.Count==0) {status.Text=hex+T(" 没有遗漏的几何体。"," No missing geometry.");return;}
+        string msg=found.Count+T(" 个未入组几何体与该色相同。加入集合并保留当前颜色作为恢复色？",
+            " ungrouped matches. Add to set and keep current colors for restore?");
+        if(MessageBox.Show(this,msg,hex,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) {
+            status.Text=T("集合未改动。","Sets unchanged.");return;
+        }
+        Finish(p.Include(found,hex,prefs.Labels),hex);
+        groups.SelectedIndex=Array.IndexOf(keys,hex)+1;
+    }
+    enum GroupAction { Select,Restore,Hide,Show }
+    void Group(GroupAction action) {
+        EnsureGroups();
         var d=App.ActiveDocument;
         if(groups.SelectedIndex<0) {status.Text=T("请先选择颜色组或全部已着色。","Choose a color group or All colored.");return;}
-        var p=new Paint(d,prefs.English);
         string key=Filter;
-        var list=p.Marks.Where(k=>key==null||k.Value==key).Select(k=>k.Key).ToList();
+        var list=RobinColor.Paint.Members(d,key);
         if(list.Count==0){status.Text=T("该组没有已着色的几何体。","No colored items in this group.");RefreshGroups();return;}
-        if(restore) Finish(p.Change(list,null,clear.Checked),null);
+        if(action==GroupAction.Hide || action==GroupAction.Show) {
+            bool hide=action==GroupAction.Hide;
+            string label=hide?T("隐藏该组","Hide group"):T("显示该组","Show group");
+            using(var t=d.BeginTransaction(RobinColor.Paint.Prefix+label)) {
+                d.Models.SetHidden(list,hide);
+                if(hide && clear.Checked) d.CurrentSelection.Clear();
+                t.Commit();
+            }
+            status.Text=label+" · "+(key??T("全部已着色","All colored"))+" · "+list.Count;
+        } else if(action==GroupAction.Restore) Finish(new Paint(d,prefs.English).Change(list,null,clear.Checked),null);
         else {
             using(var t=d.BeginTransaction(T("EasyColor 选中颜色组","EasyColor Select group"))){d.CurrentSelection.CopyFrom(list);t.Commit();}
             status.Text=T("已选中 ","Selected ")+list.Count+T(" 个几何体。"," geometry items.");

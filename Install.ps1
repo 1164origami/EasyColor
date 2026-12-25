@@ -28,7 +28,7 @@ try {
     } catch [IO.IOException] {
         throw "安装失败，请先关闭 Navisworks 并检查插件目录。$($_.Exception.Message)"
     }
-    Write-Host "已安装 EasyColor v1.2.0 到 $out 。下次启动后，在附加模块中打开 EasyColor（作者 Robin）。"
+    Write-Host "已安装 EasyColor v1.3.0 到 $out 。下次启动后，在附加模块中打开 EasyColor（作者 Robin）。"
 } finally {
     if(Test-Path -LiteralPath $pending){Remove-Item -LiteralPath $pending}
     if(Test-Path $tmp){Remove-Item -LiteralPath $tmp}

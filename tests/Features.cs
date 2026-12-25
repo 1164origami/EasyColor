@@ -51,6 +51,26 @@ internal static class Features {
             d.CurrentSelection.CopyFrom(items.Take(2));click("待整改");
             d.CurrentSelection.CopyFrom(items.Skip(2).Take(3));click("已完成");
             d.CurrentSelection.CopyFrom(items.Skip(5));click("缺料");
+            Func<string> green=()=>((Autodesk.Navisworks.Api.GroupItem)d.SelectionSets.Value[0]).Children.Single(s=>s.DisplayName.EndsWith("#00FF00")).DisplayName;
+            test(green()=="已完成 · #00FF00","new sets use scheme labels");
+            f.BeginInvoke(new Action(()=>{
+                var dialog=f.OwnedForms.Single();
+                dialog.Controls.OfType<Panel>().Single().Controls.OfType<TextBox>().Single(b=>(string)b.Tag=="#00FF00").Text="已完成安装";
+                ((Button)dialog.AcceptButton).PerformClick();
+            }));
+            click("命名");
+            test(green()=="已完成安装 · #00FF00" && RobinColor.Paint.GroupCounts(d)["#00FF00"]==3,"rename existing set via dialog");
+            d.Undo();test(green()=="已完成 · #00FF00","undo rename");
+            d.Redo();test(green()=="已完成安装 · #00FF00","redo rename");
+            RobinColor.Paint.Rename(d,new System.Collections.Generic.Dictionary<string,string>{{"#FF0000","测试"},{"#00FF00",""}});
+            test(green()=="#00FF00" && RobinColor.Paint.Members(d,"#FF0000").Count==2,"batch rename and reset");
+            f.BeginInvoke(new Action(()=>{
+                var dialog=f.OwnedForms.Single();
+                dialog.Controls.OfType<CheckBox>().Single().Checked=true;
+                ((Button)dialog.AcceptButton).PerformClick();
+            }));
+            click("命名");
+            test(green()=="已完成安装 · #00FF00","apply saved labels to existing sets");
             click("图例");
             var legend=f.OwnedForms.Single();
             Func<string,bool> shows=label=>legend.Controls.OfType<Label>().Any(l=>l.Text.Contains(label));

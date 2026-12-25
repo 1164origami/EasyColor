@@ -65,12 +65,16 @@ internal partial class Palette {
             Left=x,Top=y,Width=20,Height=20};
     }
     void EditNames() {
+        EnsureGroups();
         var colors=Presets.Concat(prefs.Colors).Concat(keys).Concat(prefs.Labels.Keys).Distinct().ToArray();
-        int height=Math.Min(colors.Length,9)*34+92;
+        int height=Math.Min(colors.Length,9)*34+120;
         using(var d=Dialog(T("颜色命名","Color names")+" · "+SchemeTitle,height)) {
-            d.Controls.Add(new Label{Text=T("留空恢复默认名称","Leave blank to reset a name"),Left=14,Top=10,Width=302});
-            var panel=new Panel{Left=12,Top=34,Width=308,Height=height-86,AutoScroll=true};
+            d.Controls.Add(new Label{Text=T("改名同步到当前模型集合，留空重置","Edits rename sets in this model. Blank resets"),Left=14,Top=10,Width=302});
+            var panel=new Panel{Left=12,Top=34,Width=308,Height=height-114,AutoScroll=true};
             d.Controls.Add(panel);
+            var sync=new CheckBox{Text=T("同时用本方案覆盖所有色组名称","Apply all scheme names to model sets"),
+                Left=14,Top=height-76,Width=304,Height=28};
+            d.Controls.Add(sync);
             int y=2;
             foreach(string hex in colors) {
                 string value;
@@ -82,6 +86,10 @@ internal partial class Palette {
             }
             d.Scale(new SizeF(scale,scale));
             if(d.ShowDialog(this)!=DialogResult.OK) return;
+            var edits=panel.Controls.OfType<TextBox>().Where(b=>sync.Checked || b.Modified ||
+                b.Text.Trim()!=(prefs.Labels.ContainsKey((string)b.Tag)?prefs.Labels[(string)b.Tag]:""))
+                .ToDictionary(b=>(string)b.Tag,b=>b.Text.Trim());
+            RobinColor.Paint.Rename(Autodesk.Navisworks.Api.Application.ActiveDocument,edits);
             prefs.Labels.Clear();
             foreach(var box in panel.Controls.OfType<TextBox>()) {
                 string label=box.Text.Trim();
