@@ -11,7 +11,7 @@ try {
     Copy-Item "$NavisPath\Autodesk.Navisworks.Automation.dll" .
     & $cc /nologo /r:Autodesk.Navisworks.Automation.dll "$PSScriptRoot\BenchRun.cs"
     if($LASTEXITCODE){throw 'Benchmark runner build failed'}
-    & $cc /nologo /t:library /out:Bench.dll "/r:$NavisPath\Autodesk.Navisworks.Api.dll" "$PSScriptRoot\Benchmark.cs" "$SourcePath\Paint.cs" "$SourcePath\Panel.cs" "$SourcePath\Schemes.cs" "$SourcePath\Dialogs.cs"
+    & $cc /nologo /t:library /out:Bench.dll "/r:$NavisPath\Autodesk.Navisworks.Api.dll" "$PSScriptRoot\Benchmark.cs" "$SourcePath\Paint.cs" "$SourcePath\Records.cs" "$SourcePath\Panel.cs" "$SourcePath\Schemes.cs" "$SourcePath\Dialogs.cs"
     if($LASTEXITCODE){throw 'Benchmark plugin build failed'}
     .\BenchRun.exe sample.nwd
     Get-Content bench.log
