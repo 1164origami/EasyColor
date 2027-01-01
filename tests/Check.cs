@@ -50,13 +50,17 @@ public class Check:AddInPlugin{
   test(Directory.GetFiles(Path.GetDirectoryName(a[0]),"corrupt_test.xml.corrupt.*.bak").Length==1,"corrupt xml backup created");
 
   // Updater unit & security allowlist checks
-  test(Updater.IsAllowedGitHubUrl("https://github.com/1164origami/EasyColor/releases/download/v1.6.0/EasyColor.zip"),"updater allows GitHub HTTPS");
+  test(Updater.IsAllowedGitHubUrl("https://github.com/1164origami/EasyColor/releases/download/v1.6.1/EasyColor.zip"),"updater allows GitHub HTTPS");
   test(Updater.IsAllowedGitHubUrl("https://objects.githubusercontent.com/assets/EasyColor.zip"),"updater allows githubusercontent HTTPS");
   test(!Updater.IsAllowedGitHubUrl("http://github.com/1164origami/EasyColor"),"updater blocks HTTP");
   test(!Updater.IsAllowedGitHubUrl("https://evil.example.com/EasyColor.zip"),"updater blocks untrusted host");
-  test(Updater.IsNewer(Updater.ParseVersion("v1.6.1"),"1.6.0") && !Updater.IsNewer(Updater.ParseVersion("v1.6.0"),"1.6.0"),"semver comparison");
-  var parsed=Updater.ParseReleaseJson("{\"tag_name\":\"v1.7.0\",\"html_url\":\"https://github.com/1164origami/EasyColor/releases/tag/v1.7.0\",\"body\":\"Line1\\nLine2\",\"assets\":[{\"browser_download_url\":\"https://github.com/1164origami/EasyColor/releases/download/v1.7.0/EasyColor.zip\"}]}");
-  test(parsed!=null && parsed.VersionText=="1.7.0" && parsed.AssetName=="EasyColor.zip" && parsed.Notes.Contains("Line2"),"parse GitHub release JSON");
+  test(Updater.IsValidMirrorPrefix("https://gh-proxy.com/") && !Updater.IsValidMirrorPrefix("http://gh-proxy.com/"),"updater mirror prefix requires HTTPS");
+  test(Updater.IsNewer(Updater.ParseVersion("v1.6.2"),"1.6.1") && !Updater.IsNewer(Updater.ParseVersion("v1.6.1"),"1.6.1"),"semver comparison");
+  string sampleSha="0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+  var parsed=Updater.ParseReleaseJson("{\"tag_name\":\"v1.7.0\",\"html_url\":\"https://github.com/1164origami/EasyColor/releases/tag/v1.7.0\",\"body\":\"Line1\\nSHA-256: "+sampleSha+"\\nLine2\",\"assets\":[{\"browser_download_url\":\"https://github.com/1164origami/EasyColor/releases/download/v1.7.0/EasyColor.zip\"}]}");
+  test(parsed!=null && parsed.VersionText=="1.7.0" && parsed.AssetName=="EasyColor.zip" && parsed.Sha256==sampleSha && parsed.Notes.Contains("Line2"),"parse GitHub release JSON & body SHA-256");
+  var manifest=Updater.ParseReleaseJson("{\"version\":\"1.7.1\",\"sha256\":\""+sampleSha.ToLowerInvariant()+"\",\"download_url\":\"https://github.com/1164origami/EasyColor/releases/download/v1.7.1/EasyColor.zip\",\"notes\":\"China CDN mirror\"}");
+  test(manifest!=null && manifest.VersionText=="1.7.1" && manifest.Sha256==sampleSha && manifest.Notes=="China CDN mirror","parse release.json manifest for China mirror");
 
   using(var form=new Palette())
   using(var host=Host(form)){

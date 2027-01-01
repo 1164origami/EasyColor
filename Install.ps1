@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\InstallSupport.ps1"
 
 Write-Host '==================================================' -ForegroundColor Cyan
-Write-Host '  EasyColor v1.6.0 安装程序 (Navisworks Manage)' -ForegroundColor Cyan
+Write-Host '  EasyColor v1.6.1 安装程序 (Navisworks Manage 2017–2027)' -ForegroundColor Cyan
 Write-Host '==================================================' -ForegroundColor Cyan
 
 $NavisPath = Resolve-EasyColorRoot $NavisPath $PSScriptRoot
@@ -24,7 +24,7 @@ New-Item -ItemType Directory -Path $build | Out-Null
 $tmp = Join-Path $build 'RobinColor.dll'
 
 try {
-    Write-Host "正在使用目标版本 API 编译 EasyColor v1.6.0..." -ForegroundColor Gray
+    Write-Host "正在使用目标版本 API 编译 EasyColor v1.6.1..." -ForegroundColor Gray
     & $compiler /nologo /target:library /platform:x64 /optimize+ "/out:$tmp" "/reference:$api" /r:System.IO.Compression.FileSystem.dll `
         "$PSScriptRoot\Paint.cs" "$PSScriptRoot\Records.cs" "$PSScriptRoot\Panel.cs" "$PSScriptRoot\Schemes.cs" "$PSScriptRoot\Dialogs.cs" "$PSScriptRoot\Updater.cs"
     if ($LASTEXITCODE -ne 0) { throw '编译失败，现有安装未做任何改动。' }

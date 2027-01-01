@@ -1,0 +1,9 @@
+{
+    "tag_name":  "v1.6.1",
+    "version":  "1.6.1",
+    "asset":  "EasyColor.zip",
+    "sha256":  "72EF3F659CAACB09709EE0115BDECD358ED711B1AF93D2FDD56E24966FB7078D",
+    "html_url":  "https://github.com/1164origami/EasyColor/releases/tag/v1.6.1",
+    "download_url":  "https://github.com/1164origami/EasyColor/releases/download/v1.6.1/EasyColor.zip",
+    "notes":  "v1.6.1：1)「?」速查窗新增 GitHub 图标、项目名称与可点击蓝色原始仓库链接；2) 安装器与检测覆盖 Navisworks Manage 2017–2027；3) 新增中国大陆无代理多通道镜像自动回退更新，非官方通道强制 SHA-256 校验并支持自定义 HTTPS 加速前缀。"
+}

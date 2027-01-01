@@ -6,7 +6,7 @@ using System.Windows.Forms;
 using Autodesk.Navisworks.Api.Plugins;
 using App=Autodesk.Navisworks.Api.Application;
 
-[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.1.0")]
 [assembly: System.Reflection.AssemblyTitle("EasyColor")]
 [assembly: System.Reflection.AssemblyProduct("EasyColor")]
 [assembly: System.Reflection.AssemblyCompany("Robin")]
@@ -168,7 +168,7 @@ internal sealed class MiniStrip:Form {
 }
 
 internal partial class Palette:UserControl {
-    internal const string Version="1.6.0";
+    internal const string Version="1.6.1";
     internal static readonly string[] Presets={"#FF0000","#FFFF00","#00FF00","#0000FF"};
     internal static readonly Color[] PresetFaces={
         Color.FromArgb(215,58,64),Color.FromArgb(250,204,21),

@@ -27,7 +27,7 @@ try{
         if(($LASTEXITCODE -eq 0) -ne $Success){throw "Unexpected exit $LASTEXITCODE : $cmd $PathArg"}
     }
     Invoke-Package 'Install.cmd' $true $dir
-    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '1.6.0.0'){throw 'DLL version mismatch'}
+    if([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -ne '1.6.1.0'){throw 'DLL version mismatch'}
     Invoke-Package 'Install.cmd' $true $dir
     $keep=Join-Path $dir 'Plugins\RobinColor\unrelated.txt'
     [IO.File]::WriteAllText($keep,'keep')
@@ -48,7 +48,7 @@ try{
     Copy-Item -LiteralPath (Join-Path $dir 'Roamer.exe'),(Join-Path $dir 'Autodesk.Navisworks.Api.dll') -Destination $other
     Invoke-Package 'Install.cmd' $false $other
     if(Test-Path -LiteralPath (Join-Path $other 'Plugins')){throw 'Freedom install not rejected'}
-    Write-Output 'PASS EasyColor packaged entrypoints: MOTW ZoneId=3, standalone extract, install v1.6.0.0, re-install, uninstall, foreign-file retention, Freedom rejection, HTML guide & docs.'
+    Write-Output 'PASS EasyColor packaged entrypoints: MOTW ZoneId=3, standalone extract, install v1.6.1.0, re-install, uninstall, foreign-file retention, Freedom rejection, HTML guide & docs.'
 } finally {
     $env:EASYCOLOR_NONINTERACTIVE=$old
     $abs=[IO.Path]::GetFullPath($base)

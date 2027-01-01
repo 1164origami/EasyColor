@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EasyColor v1.6.0 快速上手指南</title>
+<title>EasyColor v1.6.1 快速上手指南</title>
 <style>:root { --bg:#f4f6f9; --card:#ffffff; --border:#dce2ea; --ink:#0f172a; --muted:#475569; --soft:#64748b; --blue:#2563eb; --blue-bg:#eff6ff; --green:#047857; --green-bg:#ecfdf5; --amber:#b45309; --amber-bg:#fffbeb; }
 * { box-sizing:border-box; }
 body { margin:0; font-family:"Microsoft YaHei UI","Segoe UI",system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); line-height:1.65; }
@@ -39,7 +39,7 @@ details p { margin:8px 0 2px; color:var(--muted); font-size:14px; }
 <body>
 <div class="wrap">
   <div class="hero">
-    <div class="badge">Navisworks Manage 2017–2027 · v1.6.0 · 作者 Robin</div>
+    <div class="badge">Navisworks Manage 2017–2027 · v1.6.1 · 作者 Robin</div>
     <h1>EasyColor 快速上手指南</h1>
     <p>选中管线、阀门或支架，点一下色块即完成进度标记；随时按颜色整组选中、隐藏、显示或一键恢复原色，并自带 NWD 跨电脑防丢记录。</p>
   </div>
@@ -117,10 +117,10 @@ details p { margin:8px 0 2px; color:var(--muted); font-size:14px; }
     <details><summary>点「隐藏该组」后想恢复，为什么不要点「恢复该组原色」？</summary><p>「隐藏该组」只隐藏对象、保留着色记录，应点「显示该组」或「撤销上一步」恢复可见；「恢复该组原色」会把颜色与着色记录一起清除。</p></details>
     <details><summary>接收同事发来的 NWD 时，内置记录提示部分对象异常怎么办？</summary><p>打开 <code>交接与维护 ▾ → 模型内置记录</code> 可直接看到精确异常明细（如几个颜色已改、几个路径变动），支持点击「仅恢复匹配项」安全重建未变动对象的集合，不会重新涂色。</p></details>
     <details><summary>配置文件存在哪里？重装或损坏了怎么办？</summary><p>个人配色方案与语言保存在 <code>%LOCALAPPDATA%\RobinColor\recent.xml</code>，升级与卸载均保留；即使意外损坏也会自动备份并重建，不影响打开插件。</p></details>
-    <details><summary>插件会自动联网弹窗强制更新吗？</summary><p><strong>不会。</strong>插件支持后台静默检查 GitHub 新版（6 小时冷却，离线或已是最新时完全无感知、不弹窗）；仅当发现新版本时在面板底部出现温和的单行提示，你可以自由选择「下载并更新」「忽略此版本」或在 <code>? → 检查更新</code> 中关闭自动检查。</p></details>
+    <details><summary>插件会自动联网弹窗强制更新吗？中国大陆没开代理能更新吗？</summary><p><strong>绝不弹窗、不强制。</strong>启动后仅在后台静默检查更新（6 小时冷却，离线或已最新完全无感知）；中国大陆无代理环境会自动从 GitHub 直连回退至国内多通道镜像（<code>jsDelivr</code> 清单 + 多路 HTTPS 镜像，并支持自填 HTTPS 加速前缀），且所有镜像下载均做<strong>强制 SHA-256 校验</strong>。点面板右上角 <code>?</code> 也可直接打开项目 GitHub 原始仓库主页或手动检查更新；无外网电脑随时可拷新版压缩包双击 <code>Install.cmd</code> 离线升级。</p></details>
   </div>
 
-  <div class="foot">EasyColor v1.6.0 · 作者 Robin · 离线单页指南（零外链，可直接发给同事查阅）</div>
+  <div class="foot">EasyColor v1.6.1 · 作者 Robin · <a href="https://github.com/1164origami/EasyColor" style="color:#2563eb;text-decoration:none">github.com/1164origami/EasyColor</a> · 离线单页指南</div>
 </div>
 </body>
 </html>

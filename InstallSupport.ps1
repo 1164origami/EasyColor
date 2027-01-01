@@ -4,7 +4,7 @@ function Get-EasyColorManageRegistrations {
     Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
         Where-Object { $_.DisplayName -match 'Autodesk Navisworks Manage 20\d\d' -and $_.InstallLocation } |
         ForEach-Object { $found.Add($_.InstallLocation.Trim().TrimEnd('\')) }
-    Get-ItemProperty 'HKLM:\SOFTWARE\Autodesk\Navisworks Manage\*' -ErrorAction SilentlyContinue |
+    Get-ItemProperty 'HKLM:\SOFTWARE\Autodesk\Navisworks Manage\*', 'HKLM:\SOFTWARE\Autodesk\Navisworks Manage x64\*' -ErrorAction SilentlyContinue |
         ForEach-Object {
             if ($_.Location) { $found.Add($_.Location.Trim().TrimEnd('\')) }
             if ($_.InstallLocation) { $found.Add($_.InstallLocation.Trim().TrimEnd('\')) }
@@ -14,7 +14,9 @@ function Get-EasyColorManageRegistrations {
         'C:\software\Autodesk',
         'D:\Program Files\Autodesk',
         'D:\software\Autodesk',
-        'D:\Autodesk'
+        'D:\Autodesk',
+        'E:\Program Files\Autodesk',
+        'E:\Autodesk'
     )) {
         if (Test-Path -LiteralPath $baseDir -PathType Container) {
             Get-ChildItem -LiteralPath $baseDir -Directory -Filter 'Navisworks Manage 20*' -ErrorAction SilentlyContinue |
@@ -32,8 +34,16 @@ function Test-EasyColorManage([string]$Path) {
     $name = Split-Path -Leaf $root
     $swid = @(Get-ChildItem -LiteralPath $root -Filter '*.swidtag' -File -ErrorAction SilentlyContinue | ForEach-Object Name)
     if ($name -match '(Freedom|Simulate)' -or ($swid -match 'Navisworks[_ -](Freedom|Simulate)')) { return $false }
-    if ($swid -match 'Navisworks[_ -]Manage' -or $name -match '^Navisworks Manage 20\d\d$') { return $true }
-    return [bool](@(Get-EasyColorManageRegistrations | Where-Object { $_ -ieq $root }).Count)
+    $matched = ($swid -match 'Navisworks[_ -]Manage' -or $name -match '^Navisworks Manage 20\d\d$' -or
+        [bool](@(Get-EasyColorManageRegistrations | Where-Object { $_ -ieq $root }).Count))
+    if (!$matched) { return $false }
+    try {
+        $v = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $root 'Autodesk.Navisworks.Api.dll')).Version
+        # Navisworks 2017 = 14, 2018 = 15, ..., 2027 = 24
+        return ($v.Major -ge 14)
+    } catch {
+        return $false
+    }
 }
 
 function Test-EasyColorWriteAccess([string]$Dir) {
@@ -78,7 +88,7 @@ function Resolve-EasyColorRoot([string]$NavisPath, [string]$Package) {
         foreach ($p in @($Package, (Split-Path -Parent $Package))) {
             if (Test-EasyColorManage $p) { $NavisPath = $p; break }
             if ($p -and (Test-Path -LiteralPath (Join-Path $p 'Roamer.exe'))) {
-                throw '此目录不是可识别的 Navisworks Manage，未执行。Freedom 无法加载附加模块。'
+                throw '此目录不是可识别的 Navisworks Manage 2017–2027，未执行。Freedom 无法加载附加模块。'
             }
         }
     }
@@ -99,7 +109,7 @@ function Resolve-EasyColorRoot([string]$NavisPath, [string]$Package) {
         }
     }
     if (!(Test-EasyColorManage $NavisPath)) {
-        throw "不是有效的 Navisworks Manage 安装目录：$NavisPath 。Freedom 无法加载附加模块。"
+        throw "不是有效的 Navisworks Manage 2017–2027 安装目录：$NavisPath 。Freedom 无法加载附加模块。"
     }
     $root = (Get-Item -LiteralPath $NavisPath).FullName.TrimEnd('\')
     $exe = Join-Path $root 'Roamer.exe'

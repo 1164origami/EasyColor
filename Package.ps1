@@ -1,4 +1,8 @@
-﻿param([string]$DeliveryCopy = 'D:\codex project\work\ec25\交付\EasyColor-v1.6.0.zip')
+﻿param(
+    [string]$DeliveryCopy = 'D:\codex project\work\ec25\交付\EasyColor-v1.6.1.zip',
+    [string]$Version = '1.6.1',
+    [string]$Notes = 'v1.6.1：1)「?」速查窗新增 GitHub 图标、项目名称与可点击蓝色原始仓库链接；2) 安装器与检测覆盖 Navisworks Manage 2017–2027；3) 新增中国大陆无代理多通道镜像自动回退更新，非官方通道强制 SHA-256 校验并支持自定义 HTTPS 加速前缀。'
+)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -30,7 +34,23 @@ try {
         [IO.Directory]::CreateDirectory((Split-Path -Parent $DeliveryCopy)) | Out-Null
         Copy-Item -LiteralPath $target -Destination $DeliveryCopy -Force
     }
-    Get-FileHash -Algorithm SHA256 -LiteralPath $target
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $hash = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($target))).Replace('-','').ToUpperInvariant() }
+    finally { $sha.Dispose() }
+
+    $tag = 'v' + $Version
+    $manifestObj = [ordered]@{
+        tag_name = $tag
+        version = $Version
+        asset = 'EasyColor.zip'
+        sha256 = $hash
+        html_url = "https://github.com/1164origami/EasyColor/releases/tag/$tag"
+        download_url = "https://github.com/1164origami/EasyColor/releases/download/$tag/EasyColor.zip"
+        notes = $Notes
+    }
+    $manifestJson = ($manifestObj | ConvertTo-Json -Depth 3) + "`r`n"
+    [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'release.json'), $manifestJson, (New-Object Text.UTF8Encoding($false)))
+    Write-Output ("SHA256=" + $hash + "  Path=" + $target)
 } finally {
     if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) }
 }

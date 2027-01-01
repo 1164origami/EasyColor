@@ -104,29 +104,59 @@ internal partial class Palette {
             Arrange();
         }
     }
+    static Panel MakeGitHubCard(int x,int y,int w,string repoName,string url,Font titleFont,Font linkFont,Color textColor,Color borderColor) {
+        var card=new CardPanel{Left=x,Top=y,Width=w,Height=54,BorderColor=borderColor};
+        var iconBox=new PictureBox{Left=12,Top=13,Width=28,Height=28,BackColor=Color.Transparent,Cursor=Cursors.Hand};
+        iconBox.Paint+=(s,e)=>{
+            var g=e.Graphics;
+            g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            float sz=Math.Min(iconBox.Width,iconBox.Height)-2f;
+            float ox=(iconBox.Width-sz)/2f, oy=(iconBox.Height-sz)/2f;
+            using(var dark=new SolidBrush(Color.FromArgb(36,41,47)))
+                g.FillEllipse(dark,ox,oy,sz,sz);
+            // Crisp white Octocat silhouette inside the dark GitHub badge
+            using(var white=new SolidBrush(Color.White)) {
+                g.FillEllipse(white,ox+sz*0.23f,oy+sz*0.27f,sz*0.54f,sz*0.42f);
+                g.FillPolygon(white,new[]{new PointF(ox+sz*0.25f,oy+sz*0.40f),new PointF(ox+sz*0.29f,oy+sz*0.18f),new PointF(ox+sz*0.43f,oy+sz*0.29f)});
+                g.FillPolygon(white,new[]{new PointF(ox+sz*0.75f,oy+sz*0.40f),new PointF(ox+sz*0.71f,oy+sz*0.18f),new PointF(ox+sz*0.57f,oy+sz*0.29f)});
+                g.FillRectangle(white,ox+sz*0.37f,oy+sz*0.64f,sz*0.26f,sz*0.31f);
+                using(var tail=new Pen(Color.White,Math.Max(1.6f,sz*0.09f)){StartCap=System.Drawing.Drawing2D.LineCap.Round,EndCap=System.Drawing.Drawing2D.LineCap.Round})
+                    g.DrawBezier(tail,ox+sz*0.38f,oy+sz*0.77f,ox+sz*0.25f,oy+sz*0.79f,ox+sz*0.23f,oy+sz*0.68f,ox+sz*0.17f,oy+sz*0.69f);
+            }
+        };
+        Action openRepo=()=>{ try { System.Diagnostics.Process.Start(url); } catch {} };
+        iconBox.Click+=delegate{openRepo();};
+        var nameLbl=new Label{Left=48,Top=7,Width=w-58,Height=18,Font=titleFont,ForeColor=textColor,BackColor=Color.Transparent,Text="GitHub · "+repoName,Cursor=Cursors.Hand,UseMnemonic=false};
+        nameLbl.Click+=delegate{openRepo();};
+        var link=new LinkLabel{Left=48,Top=27,Width=w-58,Height=18,Font=linkFont,BackColor=Color.Transparent,Text=url,
+            LinkColor=Color.FromArgb(37,99,235),ActiveLinkColor=Color.FromArgb(29,78,216),VisitedLinkColor=Color.FromArgb(37,99,235),
+            LinkBehavior=LinkBehavior.AlwaysUnderline,AutoEllipsis=true};
+        link.LinkClicked+=delegate{openRepo();};
+        card.Controls.AddRange(new Control[]{iconBox,nameLbl,link});
+        return card;
+    }
     async void TriggerSilentUpdateCheck() {
         if(updateCheckedOnce || !prefs.AutoCheckUpdates) return;
         updateCheckedOnce=true;
         if(DateTime.UtcNow.Ticks-prefs.LastUpdateCheckTicks<TimeSpan.FromHours(6).Ticks) return;
         try {
-            var info=await Updater.FetchLatestAsync(updateCts.Token);
+            var info=await Updater.FetchLatestAsync(updateCts.Token,prefs.CustomMirror);
             if(IsDisposed || info==null) return;
             prefs.LastUpdateCheckTicks=DateTime.UtcNow.Ticks;
             try { prefs.Save(); } catch {}
             PresentUpdateBannerForTest(info);
-        } catch {} // Completely silent when offline / rate-limited / unreachable
+        } catch {}
     }
     void CheckUpdateManually() {
-        var btnText=T("正在检查 GitHub 最新版本…","Checking GitHub for updates…");
-        SetStatus(btnText);
-        System.Threading.Tasks.Task.Run(()=>Updater.FetchLatestAsync(updateCts.Token)).ContinueWith(t=>{
+        SetStatus(T("正在通过 GitHub / 国内镜像通道检查更新…","Checking GitHub / mirror channels for updates…"));
+        System.Threading.Tasks.Task.Run(()=>Updater.FetchLatestAsync(updateCts.Token,prefs.CustomMirror)).ContinueWith(t=>{
             if(IsDisposed || !IsHandleCreated) return;
             BeginInvoke(new Action(()=>{
                 if(IsDisposed) return;
                 if(t.IsFaulted || t.IsCanceled || t.Result==null) {
                     MessageBox.Show(DialogOwner,
-                        T("暂时无法连接到 GitHub 检查更新，请检查网络后重试。\n你也可以手动访问："+Updater.ReleasesPage,
-                          "Could not reach GitHub right now. Check your network or visit:\n"+Updater.ReleasesPage),
+                        T("暂时无法连接到 GitHub 或内置加速通道，请检查网络后重试。\n你也可以手动访问："+Updater.ReleasesPage,
+                          "Could not reach GitHub or mirror channels right now. Visit:\n"+Updater.ReleasesPage),
                         "EasyColor "+Version,MessageBoxButtons.OK,MessageBoxIcon.Information);
                     return;
                 }
@@ -141,57 +171,64 @@ internal partial class Palette {
                     ShowUpdateDialog(info);
                 } else {
                     MessageBox.Show(DialogOwner,
-                        T("当前已是最新版本：EasyColor v"+Version+"（GitHub 最新版：v"+info.VersionText+"）。",
-                          "You are up to date: EasyColor v"+Version+" (latest on GitHub: v"+info.VersionText+")."),
+                        T("当前已是最新版本：EasyColor v"+Version+"（通道："+info.SourceChannel+"，最新：v"+info.VersionText+"）。",
+                          "You are up to date: EasyColor v"+Version+" (via "+info.SourceChannel+", latest: v"+info.VersionText+")."),
                         "EasyColor "+Version,MessageBoxButtons.OK,MessageBoxIcon.Information);
                 }
             }));
         });
     }
     internal void ShowUpdateDialog(ReleaseInfo info) {
-        using(var d=Dialog(T("发现新版本 · EasyColor v"+info.VersionText,"Update Available · EasyColor v"+info.VersionText),392))
+        using(var d=Dialog(T("发现新版本 · EasyColor v"+info.VersionText,"Update Available · EasyColor v"+info.VersionText),428))
         using(var dlCts=new System.Threading.CancellationTokenSource()) {
-            d.ClientSize=new Size(424,392);
+            d.ClientSize=new Size(424,428);
             ((Button)d.AcceptButton).Visible=false;
             var later=(Button)d.CancelButton;
             later.Text=T("稍后再说","Later");
-            later.SetBounds(326,392-44,84,32);
+            later.SetBounds(326,428-44,84,32);
 
             var header=new Label{Left=16,Top=12,Width=392,Height=24,Font=boldFont,ForeColor=TextPrimary,UseMnemonic=false,
-                Text=T("当前版本：v"+Version+"  →  GitHub 最新版：v"+info.VersionText,"Current: v"+Version+"  →  Latest on GitHub: v"+info.VersionText)};
+                Text=T("当前：v"+Version+"  →  最新：v"+info.VersionText+"  （来源："+info.SourceChannel+"）","Current: v"+Version+"  →  Latest: v"+info.VersionText+" ("+info.SourceChannel+")")};
             d.Controls.Add(header);
 
-            var notesBox=new TextBox{Left=16,Top=42,Width=392,Height=178,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,
+            var notesBox=new TextBox{Left=16,Top=40,Width=392,Height=162,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,
                 BackColor=Color.White,ForeColor=TextPrimary,BorderStyle=BorderStyle.FixedSingle,
-                Text=string.IsNullOrWhiteSpace(info.Notes)?T("（该版本未填写更新说明，可点下方打开发布页查看）","(No release notes provided.)"):info.Notes.Replace("\r\n","\n").Replace("\n","\r\n")};
+                Text=string.IsNullOrWhiteSpace(info.Notes)?T("（该版本未填写更新说明，可点下方发布页查看）","(No release notes provided.)"):info.Notes.Replace("\r\n","\n").Replace("\n","\r\n")};
             d.Controls.Add(notesBox);
 
-            var autoChk=new CheckBox{Left=16,Top=228,Width=392,Height=24,Checked=prefs.AutoCheckUpdates,ForeColor=TextSecondary,
-                Text=T("启动时后台静默检查更新（绝不弹窗，不强制更新）","Silently check GitHub on startup (never pops up)")};
+            var autoChk=new CheckBox{Left=16,Top=210,Width=392,Height=24,Checked=prefs.AutoCheckUpdates,ForeColor=TextSecondary,
+                Text=T("启动时后台静默检查更新（绝不弹窗，不强制更新）","Silently check for updates on startup (never pops up)")};
             autoChk.CheckedChanged+=delegate{prefs.AutoCheckUpdates=autoChk.Checked;SaveSettings();};
             d.Controls.Add(autoChk);
 
-            var dlStatus=new Label{Left=16,Top=258,Width=392,Height=22,ForeColor=TextSecondary,Font=smallFont,UseMnemonic=false,
-                Text=T("更新完全自愿。点击「下载并更新」将在本机下载后等待你关闭 Manage 再自动安装。","Updates are optional. Download & update waits for you to close Manage safely.")};
+            var mirLbl=new Label{Left=16,Top=242,Width=132,Height=22,ForeColor=TextMuted,Font=smallFont,TextAlign=ContentAlignment.MiddleLeft,
+                Text=T("自定义加速前缀（可选）","Custom mirror (optional)")};
+            var mirBox=new TextBox{Left=152,Top=240,Width=256,Text=prefs.CustomMirror??"",BorderStyle=BorderStyle.FixedSingle};
+            tips.SetToolTip(mirBox,T("留空即可自动轮询 GitHub 与内置中国大陆加速通道；如需指定私人 HTTPS 加速前缀可填如 https://your-mirror.example/","Leave blank for automatic GitHub + China mirror fallback; optional HTTPS prefix"));
+            mirBox.Leave+=delegate{prefs.CustomMirror=mirBox.Text.Trim();SaveSettings();};
+            d.Controls.AddRange(new Control[]{mirLbl,mirBox});
+
+            var dlStatus=new Label{Left=16,Top=274,Width=392,Height=34,ForeColor=TextSecondary,Font=smallFont,UseMnemonic=false,
+                Text=T("直连 GitHub 失败时自动切换国内加速通道并强制 SHA-256 校验防篡改。更新助手会等待你关闭 Manage 后再自动安装。","Falls back to China mirrors with mandatory SHA-256 verification. Waits for you to close Manage.")};
             d.Controls.Add(dlStatus);
-            var bar=new ProgressBar{Left=16,Top=284,Width=392,Height=12,Minimum=0,Maximum=100,Visible=false};
+            var bar=new ProgressBar{Left=16,Top=316,Width=392,Height=12,Minimum=0,Maximum=100,Visible=false};
             d.Controls.Add(bar);
 
             var dlBtn=new Button{Text=T("下载并更新","Download & Update"),FlatStyle=FlatStyle.Flat,BackColor=AccentBlue,ForeColor=Color.White,Cursor=Cursors.Hand,
                 Enabled=!string.IsNullOrEmpty(info.AssetUrl)};
             dlBtn.FlatAppearance.BorderSize=0;
-            dlBtn.SetBounds(16,392-44,116,32);
+            dlBtn.SetBounds(16,428-44,116,32);
             d.Controls.Add(dlBtn);
 
             var openBtn=new Button{Text=T("发布页","GitHub"),FlatStyle=FlatStyle.Flat,BackColor=Color.White,ForeColor=TextPrimary,Cursor=Cursors.Hand};
             openBtn.FlatAppearance.BorderColor=BorderNeutral;
-            openBtn.SetBounds(138,392-44,78,32);
+            openBtn.SetBounds(138,428-44,78,32);
             openBtn.Click+=delegate{try{System.Diagnostics.Process.Start(info.HtmlUrl);}catch{}};
             d.Controls.Add(openBtn);
 
             var skipBtn=new Button{Text=T("忽略此版本","Skip version"),FlatStyle=FlatStyle.Flat,BackColor=Color.White,ForeColor=TextSecondary,Cursor=Cursors.Hand};
             skipBtn.FlatAppearance.BorderColor=BorderNeutral;
-            skipBtn.SetBounds(222,392-44,98,32);
+            skipBtn.SetBounds(222,428-44,98,32);
             skipBtn.Click+=delegate{
                 prefs.SkippedVersion=info.VersionText;
                 SaveSettings();
@@ -202,21 +239,24 @@ internal partial class Palette {
             d.Controls.Add(skipBtn);
 
             dlBtn.Click+=async delegate {
+                prefs.CustomMirror=mirBox.Text.Trim();
+                SaveSettings();
                 dlBtn.Enabled=skipBtn.Enabled=false;
                 bar.Visible=true;bar.Value=0;
                 dlStatus.ForeColor=AccentBlue;
-                dlStatus.Text=T("正在从 GitHub 下载 EasyColor.zip…","Downloading EasyColor.zip from GitHub…");
+                dlStatus.Text=T("正在连接下载通道…","Connecting to download channel…");
                 try {
-                    string installerDir=await Updater.DownloadAndExtractAsync(info,p=>{
-                        if(!d.IsDisposed && d.IsHandleCreated) d.BeginInvoke(new Action(()=>{if(!bar.IsDisposed) bar.Value=p;}));
-                    },dlCts.Token);
+                    string installerDir=await Updater.DownloadAndExtractAsync(info,
+                        p=>{ if(!d.IsDisposed && d.IsHandleCreated) d.BeginInvoke(new Action(()=>{if(!bar.IsDisposed) bar.Value=p;})); },
+                        route=>{ if(!d.IsDisposed && d.IsHandleCreated) d.BeginInvoke(new Action(()=>{if(!dlStatus.IsDisposed) dlStatus.Text=T("正在通过 "+route+" 下载并校验 SHA-256…","Downloading via "+route+" (SHA-256 verified)…");})); },
+                        dlCts.Token,prefs.CustomMirror);
                     if(d.IsDisposed) return;
                     bar.Value=100;
                     dlStatus.ForeColor=ReadyFg;
-                    dlStatus.Text=T("下载并解压完成！","Downloaded and ready to install!");
+                    dlStatus.Text=T("下载完成且 SHA-256 校验通过！","Downloaded and SHA-256 verified!");
                     var ans=MessageBox.Show(d,
-                        T("EasyColor v"+info.VersionText+" 已下载就绪。\n\n是否立即启动「更新助手」？\n启动后，当你正常保存并关闭 Navisworks Manage，助手会自动完成编译安装（绝不强关窗口）。\n\n点「否」则只打开解压目录供你稍后手动运行 Install.cmd。",
-                          "EasyColor v"+info.VersionText+" is downloaded and ready.\n\nLaunch the Update Helper now?\nIt waits quietly until you close Navisworks Manage, then installs automatically.\n\nChoose No to open the extracted folder instead."),
+                        T("EasyColor v"+info.VersionText+" 已下载校验就绪。\n\n是否立即启动「更新助手」？\n启动后，当你正常保存并关闭 Navisworks Manage，助手会自动完成编译安装（绝不强关窗口）。\n\n点「否」则只打开解压目录供你稍后手动运行 Install.cmd。",
+                          "EasyColor v"+info.VersionText+" is downloaded & SHA-256 verified.\n\nLaunch the Update Helper now?\nIt waits quietly until you close Navisworks Manage, then installs automatically.\n\nChoose No to open the extracted folder instead."),
                         "EasyColor "+Version,MessageBoxButtons.YesNo,MessageBoxIcon.Information);
                     if(ans==DialogResult.Yes) Updater.LaunchDeferredInstaller(installerDir);
                     else { try { System.Diagnostics.Process.Start("explorer.exe",installerDir); } catch {} }
@@ -236,17 +276,17 @@ internal partial class Palette {
         }
     }
     void ShowHelp() {
-        using(var d=Dialog(T("EasyColor "+Version+" · 快速上手","EasyColor "+Version+" · Quick Guide"),496)) {
-            d.ClientSize=new Size(394,496);
+        using(var d=Dialog(T("EasyColor "+Version+" · 快速上手","EasyColor "+Version+" · Quick Guide"),560)) {
+            d.ClientSize=new Size(394,560);
             ((Button)d.AcceptButton).Visible=false;
             var checkBtn=new Button{Text=T("检查更新","Check updates"),FlatStyle=FlatStyle.Flat,BackColor=Color.White,ForeColor=TextSecondary,Cursor=Cursors.Hand};
             checkBtn.FlatAppearance.BorderColor=BorderNeutral;
-            checkBtn.SetBounds(14,496-44,108,32);
+            checkBtn.SetBounds(14,560-44,108,32);
             checkBtn.Click+=delegate{d.Close();CheckUpdateManually();};
             d.Controls.Add(checkBtn);
             var close=(Button)d.CancelButton;
             close.Text=T("我知道了","Got it");
-            close.SetBounds(280,496-44,100,32);
+            close.SetBounds(280,560-44,100,32);
             close.BackColor=AccentBlue;
             close.ForeColor=Color.White;
             close.FlatAppearance.BorderSize=0;
@@ -282,6 +322,8 @@ internal partial class Palette {
                 "• Saving the NWD embeds recovery records automatically.\n" +
                 "• If 'Check' turns amber, open Embedded Records to inspect and restore missing sets.");
             card.Controls.Add(body);
+            var ghCard=MakeGitHubCard(14,448,366,Updater.Repo,Updater.RepoPage,boldFont,smallFont,TextPrimary,Color.FromArgb(220,226,234));
+            d.Controls.Add(ghCard);
             d.Scale(new SizeF(scale,scale));
             d.ShowDialog(DialogOwner);
         }

@@ -12,6 +12,7 @@ internal class Schemes {
     internal bool English;
     internal bool AutoCheckUpdates=true;
     internal string SkippedVersion="";
+    internal string CustomMirror="";
     internal long LastUpdateCheckTicks;
     internal bool RecoveredFromCorrupt { get; private set; }
     internal readonly Dictionary<string,string> Labels=new Dictionary<string,string>();
@@ -38,6 +39,7 @@ internal class Schemes {
                 var ac=data.Root.Attribute("autoCheck");
                 if(ac!=null) { bool b; if(bool.TryParse(ac.Value,out b)) AutoCheckUpdates=b; }
                 SkippedVersion=(string)data.Root.Attribute("skipVer") ?? "";
+                CustomMirror=(string)data.Root.Attribute("mirror") ?? "";
                 var lc=data.Root.Attribute("lastCheck");
                 if(lc!=null) { long t; if(long.TryParse(lc.Value,out t)) LastUpdateCheckTicks=t; }
                 int count=data.Root.Elements("scheme").Count();
@@ -165,6 +167,7 @@ internal class Schemes {
         data.Root.SetAttributeValue("lang",English?"en":"zh");
         data.Root.SetAttributeValue("autoCheck",AutoCheckUpdates);
         data.Root.SetAttributeValue("skipVer",SkippedVersion??"");
+        data.Root.SetAttributeValue("mirror",CustomMirror??"");
         data.Root.SetAttributeValue("lastCheck",LastUpdateCheckTicks);
     }
     internal void Save() {

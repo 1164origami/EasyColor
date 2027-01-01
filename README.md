@@ -1,14 +1,14 @@
 # EasyColor
 
-**Navisworks 快速着色与进度标记插件（支持停靠、置顶小窗与 GitHub 静默更新）· v1.6.0 · 作者 Robin**
+**Navisworks 快速着色与进度标记插件（支持停靠、置顶小窗与国内直连静默更新）· v1.6.1 · 作者 Robin**
 
 在 Navisworks 模型、选择树或 **EasyFind** 查找结果中选中管线、阀门、支架，点一下色块即可完成标记；随时按颜色整组选中、隐藏、显示或一键恢复原色，并自带跨电脑防丢记录。
 
 [下载安装包](https://github.com/1164origami/EasyColor/releases/latest/download/EasyColor.zip) · [离线图文指南](快速上手.html) · [纯文本说明](使用说明.txt)
 
 <p>
-  <img src="panel.png" width="330" alt="EasyColor v1.5.0 主面板">
-  <img src="legend.png" width="300" alt="EasyColor v1.5.0 交互式图例">
+  <img src="panel.png" width="330" alt="EasyColor v1.6.1 主面板">
+  <img src="legend.png" width="300" alt="EasyColor v1.6.1 交互式图例">
 </p>
 
 ## 3 步快速安装（Windows · Navisworks Manage 2017–2027）
@@ -16,7 +16,7 @@
 1. **保存并关闭** Navisworks Manage（注：Freedom 无法加载附加模块，本插件不面向 Simulate）。
 2. 将 `EasyColor.zip` **完整解压到任意目录**（桌面、下载目录或工具目录均可，无需手动搬到 `Roamer.exe` 旁边，也不要直接在压缩包内运行）。
 3. 双击 `Install.cmd`：脚本会自动识别本机已安装的 Manage 版本，用目标版本自带 API 编译并校验；若目录需要管理员权限会自动提示确认提权。
-4. 重新打开 Manage，点顶部菜单 **附加模块 / Add-Ins → EasyColor**（标题显示 `EasyColor 1.6.0`，支持像 EasyFind 一样停靠侧边栏、合并标签页或自由浮动）。
+4. 重新打开 Manage，点顶部菜单 **附加模块 / Add-Ins → EasyColor**（标题显示 `EasyColor 1.6.1`，支持像 EasyFind 一样停靠侧边栏、合并标签页或自由浮动）。
 
 > **升级与卸载**：从 `v1.0–v1.4` 升级无需先卸载，直接解压新版覆盖并双击 `Install.cmd` 即可，个人配色方案与模型记录完全保留。卸载时关闭 Manage 双击 `Uninstall.cmd`。若自动检测未发现自定义安装路径，可用命令行指定：`.\Install.cmd -NavisPath "C:\Program Files\Autodesk\Navisworks Manage 2027"`。
 
@@ -33,9 +33,9 @@
 - **原生停靠 + 置顶小窗双模式**：主面板为 Navisworks 原生停靠面板（可停靠左/右侧边栏、与 EasyFind 或选择树叠成标签页、自动隐藏或拖出浮动，卡片随宽窄自适应）；点右上角 **`小窗`** 则自动收起停靠面板并弹出始终置顶的迷你色条（8 个色块 + `恢复所选` / `↶ 撤销` / `展开 ⤢`），点 `展开 ⤢`、双击标题栏或点 `×` 即刻回到原停靠面板。
 - **交互式浮动图例**：点 **`图例`** 弹出干净可截图的图例窗口（带合计行）；**单击图例任意行**即可直接选中该颜色组。
 - **跨插件联动 EasyFind**：在 EasyFind 搜出某条管线或某类支架点「全选命中」后，在 EasyColor 点一下色块即可整批上色；保存 NWD 时 EasyColor 的着色、隐藏与写内置记录均不会误废 EasyFind 本地索引。
-- **GitHub 静默检查更新（不弹窗、不强制）**：启动时在后台温和检查 GitHub Release（6 小时冷却，离线/已是最新时完全静默无任何弹窗）；仅在发现新版时在底部亮出单行温和提示条，可随时一键「下载并更新」（等待你保存关闭 Manage 后自动完成编译升级）、忽略此版本、或在 `? → 检查更新` 中随时手动检查/关闭自动检查。
+- **国内可用 GitHub 静默检查更新（不弹窗、不强制、强制 SHA-256 校验）**：启动时在后台温和检查更新（6 小时冷却，离线或已是最新时完全静默无任何弹窗）；默认优先直连 GitHub，中国大陆无代理环境下自动切换国内多通道镜像（`jsDelivr` 清单 + `gh-proxy` / `ghfast` / `ghproxy` 等，并支持自定义 HTTPS 加速前缀），所有非官方通道下载均执行**强制 SHA-256 校验**，校验不通过自动放弃并切换下一通道。点击面板右上角 **`?`** 还可直接查看项目 GitHub 图标与蓝色原始仓库链接。
 
-<img src="mini.png" width="330" alt="EasyColor v1.5.0 置顶小窗">
+<img src="mini.png" width="330" alt="EasyColor v1.6.1 置顶小窗">
 
 ## 跨电脑交接与维护（平时不用管，异常自动提醒）
 
@@ -47,7 +47,7 @@
 
 ## English Quick Start
 
-<img src="english.png" width="330" alt="EasyColor v1.5.0 English panel">
+<img src="english.png" width="330" alt="EasyColor v1.6.1 English panel">
 
 Close Navisworks **Manage**, extract `EasyColor.zip` anywhere, and double-click `Install.cmd` (auto-detects Manage and prompts for elevation if needed). Open **Add-Ins → EasyColor**, click **EN**, and click **?** for the 1-screen guide. Select items in the model (or via EasyFind), click any swatch to color, right-click custom swatches to pin, click **Legend** to screenshot or click rows to select groups, or click **Mini** for a topmost strip with Restore/Undo/Expand. Open **Maintenance ▾** for embedded NWD handover records and missing-set scans.
 
@@ -55,8 +55,8 @@ Close Navisworks **Manage**, extract `EasyColor.zip` anywhere, and double-click 
 
 | 项目 | 验证情况 |
 | --- | --- |
-| Windows Navisworks Manage 2027 | v1.6.0 实机全量自动化回归 **173 项全部通过**（含 GitHub 静默更新白名单/解析/零弹窗条校验、原生停靠面板宽/窄自适应、小窗与停靠互切、重名集合容错、损坏配置自愈、图例单击选组、内置记录明细与安全部分恢复、与 EasyFind v1.4.0 协同保存、安装包安装/升级/卸载/Freedom 拒绝校验）。 |
-| Manage 2017–2026 | 安装器使用目标电脑本地 Manage API 编译；历代版本均有用户实测反馈，v1.5.0 本次实机回归宿主机为 Manage 2027。 |
+| Windows Navisworks Manage 2027 | v1.6.1 实机全量自动化回归 **175 项全部通过**（含 GitHub 直连与国内镜像 `release.json`/SHA-256 校验、零弹窗更新条、`?` 速查窗 GitHub 项目链接卡片、原生停靠面板宽/窄自适应、小窗与停靠互切、重名集合容错、损坏配置自愈、图例单击选组、内置记录明细与安全部分恢复、与 EasyFind v1.4.1 协同保存、安装包 MOTW 隔离安装/升级/卸载/Freedom 拒绝校验）。 |
+| Manage 2017–2026 | 安装器自动识别并支持 Manage 2017–2027（API v14–24），使用目标电脑本地 Manage API 编译；已通过最小 Manage 2017（API v14）零警告编译验证，本次完整实机回归宿主机为 Manage 2027。 |
 | Navisworks Freedom | 不支持加载附加模块，安装脚本会自动拒绝。 |
 
 源码目录运行回归与打包验证：
