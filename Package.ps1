@@ -8,7 +8,7 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $files = @(
     'Install.cmd','Uninstall.cmd','Install.ps1','Uninstall.ps1','InstallSupport.ps1',
-    'LICENSE','Paint.cs','Records.cs','Panel.cs','Schemes.cs','Dialogs.cs','Updater.cs',
+    'LICENSE','NOTICE','SECURITY.md','Paint.cs','Records.cs','Panel.cs','Schemes.cs','Dialogs.cs','Updater.cs',
     '快速上手.html','使用说明.txt','README.md','panel.png','mini.png','legend.png','english.png'
 )
 $out = Join-Path $PSScriptRoot 'dist'

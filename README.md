@@ -1,10 +1,18 @@
 # EasyColor
 
-**Navisworks 快速着色与进度标记插件（支持停靠、置顶小窗与国内直连静默更新）· v1.6.1 · 作者 Robin**
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/1164origami/EasyColor?label=Release&color=2563eb)](https://github.com/1164origami/EasyColor/releases/latest)
+[![Navisworks Manage](https://img.shields.io/badge/Navisworks%20Manage-2017--2027-0ea5e9.svg)](#验证与兼容性)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x64-64748b.svg)](#3-步快速安装windows--navisworks-manage-20172027)
+[![Privacy](https://img.shields.io/badge/Telemetry-None%20%7C%20100%25%20Local-10b981.svg)](SECURITY.md)
 
-在 Navisworks 模型、选择树或 **EasyFind** 查找结果中选中管线、阀门、支架，点一下色块即可完成标记；随时按颜色整组选中、隐藏、显示或一键恢复原色，并自带跨电脑防丢记录。
+**Navisworks 快速着色与进度标记插件（原生停靠 · 置顶小窗 · 国内直连静默更新 · 纯源码透明编译）· v1.6.1 · 作者 Robin**
 
-[下载安装包](https://github.com/1164origami/EasyColor/releases/latest/download/EasyColor.zip) · [离线图文指南](快速上手.html) · [纯文本说明](使用说明.txt)
+在 Navisworks 模型、选择树或 **[EasyFind](https://github.com/1164origami/EasyFind)** 查找结果中选中管线、阀门、支架，点一下色块即可完成标记；随时按颜色整组选中、隐藏、显示或一键恢复原色，并自带跨电脑防丢记录。
+
+[下载最新版安装包](https://github.com/1164origami/EasyColor/releases/latest/download/EasyColor.zip) · [离线图文指南](快速上手.html) · [纯文本说明](使用说明.txt) · [安全与校验声明](SECURITY.md) · [配套插件：EasyFind](https://github.com/1164origami/EasyFind)
+
+> **官方配套双插件**：与 **[EasyFind](https://github.com/1164origami/EasyFind)**（67 万对象全厂 NWD 毫秒级位号查找）深度联动——在 EasyFind 搜出管线/阀门/支架点「全选命中」，再在 EasyColor 点色块一键整批着色；保存模型时双方缓存与记录无缝协同。
 
 <p>
   <img src="panel.png" width="330" alt="EasyColor v1.6.1 主面板">
@@ -66,3 +74,16 @@ powershell.exe -NoProfile -File .\tests\Test.ps1 -NavisPath "C:\Program Files\Au
 powershell.exe -NoProfile -File .\Package.ps1
 powershell.exe -NoProfile -File .\tests\TestPackage.ps1 -NavisPath "C:\Program Files\Autodesk\Navisworks Manage 2027"
 ```
+
+## 开源协议与项目保护声明 / License & Legal Notice
+
+- **开源协议（GPL-3.0-only）**：本项目采用 [GNU General Public License v3.0](LICENSE) 开源（Copyright © 2026–2027 Robin / `1164origami`）。
+  - 个人与企业可**永久免费**在内部工程项目中使用。
+  - **防闭源套壳与强制署名**：任何对外再分发、二次修改、衍生作品、重新打包或商业捆绑，**必须保留原作者与本项目原始出处（见 [NOTICE](NOTICE)）并按 GPL-3.0 协议公开全部完整源代码**。
+  - *历史版本说明*：`v1.6.1` 及此前已发布的版本继续遵循其发布时的 MIT 协议；此后所有新提交与后续发布版本均受 `GPL-3.0-only` 保护。
+- **官方渠道与源码透明防篡改**：本仓库（`https://github.com/1164origami/EasyColor`）为**唯一官方发布渠道**，不分发任何闭源二进制 DLL（安装脚本在用户本机使用 Windows 自带 `csc.exe` 透明编译）。请核对 Release 页面及 `release.json` 中的 `SHA-256`，切勿运行来源不明的第三方魔改安装包；详见 [SECURITY.md](SECURITY.md)。
+- **名称边界与非冒充声明**：GPL-3.0 仅授予代码使用许可，不授予使用「EasyColor」「Robin」名义冒充官方发布或暗示官方背书的权利；第三方修改版对外分发时须明确标明已修改。
+- **Autodesk / Navisworks 商标与独立性声明**：`Autodesk®` 与 `Navisworks®` 是 Autodesk, Inc. 及其子公司的注册商标。本项目为独立开源项目，与 Autodesk 官方无任何关联、赞助或背书关系；仓库与安装包均**不包含任何 Autodesk 专有 DLL 或 SDK 文件**。
+- **工程免责与零遥测隐私声明**：本软件按「现状（AS IS）」提供，不对任何工程数据损失承担保证责任，**批量修改重要生产 NWD/NWF 模型前请先做好备份**。本插件**零遥测、零模型数据上传**，个人配色仅存本机 `%LOCALAPPDATA%\RobinColor\recent.xml`。
+
+> **English Legal Summary:** EasyColor is free and open-source software licensed under **GPL-3.0-only** (releases `<= v1.6.1` remain under MIT as originally published). Any redistributed modification or repackaging must retain original copyright attribution ([NOTICE](NOTICE)) and release full corresponding source code under GPL-3.0. `Autodesk®` and `Navisworks®` are trademarks of Autodesk, Inc.; this independent project is not affiliated with Autodesk and distributes **zero** Autodesk binaries. Provided "AS IS" with **zero telemetry**; always back up production models before bulk edits. See [SECURITY.md](SECURITY.md) for official SHA-256 verification and vulnerability reporting.

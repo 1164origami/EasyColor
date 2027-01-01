@@ -1,4 +1,7 @@
-﻿using System;
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026-2027 Robin (https://github.com/1164origami/EasyColor)
+
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using Autodesk.Navisworks.Api;

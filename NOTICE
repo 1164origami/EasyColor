@@ -1,0 +1,38 @@
+EasyColor (Navisworks Manage Quick-Coloring & Progress Tagging Plugin)
+Copyright (c) 2026-2027 Robin (GitHub: 1164origami)
+Official Repository: https://github.com/1164origami/EasyColor
+
+License
+-------
+This project is licensed under the GNU General Public License v3.0 only
+(SPDX-License-Identifier: GPL-3.0-only). See the LICENSE file for full terms.
+
+  - Individuals and organizations may use this plugin free of charge.
+  - Any redistribution, modified derivative, repackaged installer, or
+    commercial bundle incorporating this work MUST retain the original
+    copyright & attribution notices and release its complete corresponding
+    source code under GPL-3.0-only.
+  - Historical note: releases up to and including v1.6.1 were originally
+    published under the MIT License; all commits and releases after v1.6.1
+    are governed by GPL-3.0-only.
+
+Project Name & Attribution Boundary
+-----------------------------------
+The GPL-3.0 license grants source-code rights only and does NOT grant rights
+to use the author's name ("Robin", "1164origami") or project name ("EasyColor")
+to imply official endorsement of modified forks or third-party repackagings.
+Modified versions distributed to others must clearly state that they have been
+modified and must not misrepresent themselves as official upstream releases.
+
+Third-Party Trademarks & Non-Affiliation
+----------------------------------------
+Autodesk® and Navisworks® are registered trademarks or trademarks of
+Autodesk, Inc., and/or its subsidiaries and/or affiliates in the USA and/or
+other countries. EasyColor is an independent open-source project and is not
+affiliated with, endorsed by, sponsored by, or officially supported by
+Autodesk, Inc.
+
+No Autodesk proprietary binaries or SDK libraries are distributed in this
+repository or in official release packages. The installer compiles C# source
+files locally on the user's machine against the user's own licensed Navisworks
+Manage installation.

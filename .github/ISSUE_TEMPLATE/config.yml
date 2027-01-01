@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 安全漏洞私密反馈 / Security Advisory
+    url: https://github.com/1164origami/EasyColor/security/advisories/new
+    about: 如发现校验绕过或安全风险，请通过此通道私密提交，勿在公开 Issue 披露。
+  - name: 🔍 配套极速查找插件 · EasyFind
+    url: https://github.com/1164origami/EasyFind
+    about: 需要管线/阀门/支架位号极速搜索与 EasyColor 批量联动着色？请前往 EasyFind 仓库。

@@ -1,0 +1,19 @@
+name: 功能建议 / Feature Request
+description: 提出新功能想法、交互优化或工程场景改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 工程使用场景 / Use Case
+      placeholder: 描述你在日常模型审查、进度标记或协作交接中遇到的问题...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的行为或交互 / Proposed Solution
+      placeholder: 描述你希望插件增加或改进的功能细节...
+    validations:
+      required: true

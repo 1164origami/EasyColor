@@ -1,0 +1,54 @@
+name: Bug 反馈 / Bug Report
+description: 反馈安装异常、界面显示、着色/恢复或更新问题（请勿上传涉密工程模型）
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **隐私与安全提醒**：本仓库为公开项目，**请勿上传或粘贴涉密工程 NWD/NWF 模型、业主/项目名称或完整位号清单**。如发现安全漏洞，请使用仓库 [Security Advisories](https://github.com/1164origami/EasyColor/security/advisories/new) 私密报告。
+  - type: dropdown
+    id: navis_version
+    attributes:
+      label: Navisworks Manage 版本
+      options:
+        - Navisworks Manage 2027
+        - Navisworks Manage 2026
+        - Navisworks Manage 2025
+        - Navisworks Manage 2024
+        - Navisworks Manage 2023
+        - Navisworks Manage 2022
+        - Navisworks Manage 2021
+        - Navisworks Manage 2020
+        - Navisworks Manage 2019
+        - Navisworks Manage 2018
+        - Navisworks Manage 2017
+        - 其他版本（请在下方注明）
+    validations:
+      required: true
+  - type: input
+    id: plugin_version
+    attributes:
+      label: EasyColor 版本号
+      placeholder: 例如：v1.6.1
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤与现象 / Steps to Reproduce
+      placeholder: |
+        1. 打开模型后点击...
+        2. 预期结果：...
+        3. 实际结果或报错信息（可脱敏后粘贴）：...
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前自查
+      options:
+        - label: 我确认使用的是 Navisworks Manage（非 Freedom / Simulate），且安装时已关闭 Manage。
+          required: true
+        - label: 我确认本次反馈内容不包含涉密工程模型、业主名称或敏感项目信息。
+          required: true
